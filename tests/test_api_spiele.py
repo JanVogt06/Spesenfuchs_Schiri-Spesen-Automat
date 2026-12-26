@@ -243,6 +243,16 @@ class TestFahrtkosten:
         assert feld in antwort.json()["detail"]
         assert client.get("/api/matches", headers=auth_header).json()[0]["_expenses"] is None
 
+    @pytest.mark.parametrize("wert", ["NaN", "Infinity", "-Infinity"])
+    def test_keine_zahl_400(self, client, user, auth_header, ein_spiel, wert):
+        # Not valid JSON, but Python's parser accepts it
+        antwort = client.post(
+            "/api/matches/expenses", headers={**auth_header, "Content-Type": "application/json"},
+            content=f'{{"match_id": {ein_spiel}, "sr_km": {wert}}}',
+        )
+        assert antwort.status_code in (400, 422)
+        assert client.get("/api/matches", headers=auth_header).json()[0]["_expenses"] is None
+
     def test_ungueltiger_wert_speichert_auch_gueltige_nicht(self, client, user, auth_header, ein_spiel):
         assert _kosten(client, auth_header, match_id=ein_spiel, sr_km=10, sra1_km=-5).status_code == 400
         assert client.get("/api/matches", headers=auth_header).json()[0]["_expenses"] is None

@@ -180,7 +180,9 @@ def save_match_expenses(
         if key not in request.model_fields_set:
             continue
         value = getattr(request, key)
-        if value is not None and (value < 0 or value > 99999):
+        # Written this way round so that NaN, which JSON clients can send, is
+        # rejected as well: it fails every comparison.
+        if value is not None and not 0 <= value <= 99999:
             raise HTTPException(status_code=400, detail=f"Ungueltiger Wert fuer {key}")
         expenses[key] = value
 
