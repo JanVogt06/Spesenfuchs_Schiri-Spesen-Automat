@@ -24,11 +24,15 @@ def serve_favicon():
 
 
 def _index() -> FileResponse:
-    """index.html, 404 without a built frontend."""
+    """
+    index.html. It names the hashed assets of exactly this build: a browser that
+    kept an old copy would ask for files that no longer exist after an update and
+    stay white. So it may be stored, but has to be checked on every visit.
+    """
     index_path = FRONTEND_DIR / "index.html"
     if not index_path.exists():
         raise HTTPException(status_code=404, detail="Frontend not available")
-    return FileResponse(str(index_path))
+    return FileResponse(str(index_path), headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/")

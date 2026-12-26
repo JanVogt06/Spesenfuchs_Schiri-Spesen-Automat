@@ -55,6 +55,8 @@ class TestMitFrontend:
         assert antwort.status_code == 200
         assert antwort.text == INDEX
         assert antwort.headers["content-type"].startswith("text/html")
+        # Names the hashed assets of this build - an old copy leads to a white page
+        assert antwort.headers["cache-control"] == "no-cache"
 
     @pytest.mark.parametrize("pfad", [
         "/api/gibt-es-nicht",
