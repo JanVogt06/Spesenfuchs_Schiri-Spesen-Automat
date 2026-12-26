@@ -14,82 +14,17 @@ from typing import Any, Dict
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from db.database import get_all_users, get_dfb_credentials, dfb_login_abgelehnt
-from db.scrape_runs import start_run, update_run, fail_stale_runs
 from core.encryption import decrypt_credential
-from core.errors import DFBCredentialsInvalidError
+from db.database import get_all_users, get_dfb_credentials
+from db.scrape_runs import ACTIVE_STATUS, fail_stale_runs, get_run, has_active_run, start_run, update_run
+from scheduler.abruf_prozess import fuehre_abruf_aus
 from utils.logger import setup_logger
-
-from main import scrape_matches
 
 logger = setup_logger("auto_scheduler")
 
 # How long a single per-user fetch may run at most. A full scrape including
 # login takes a few minutes; after that the process is hung.
 USER_TIMEOUT_SECONDS = 20 * 60
-
-
-def run_scrape_for_user(user_id: int, email: str, dfb_username: str, dfb_password: str, run_id: int):
-    """
-    Scrapes the assignments of one user. Runs in a separate process because
-    Playwright cannot run inside the asyncio loop.
-    """
-    process_logger = setup_logger("auto_scheduler_worker")
-
-    try:
-        process_logger.info(f"[User {user_id}] Starte Abruf")
-        update_run(run_id, status="scraping", step="DFB Scraping...")
-
-        def fortschritt(current, total, step):
-            update_run(run_id, status="scraping", step=step, current=current, total=total)
-
-        matches = scrape_matches(
-            username=dfb_username,
-            password=dfb_password,
-            user_id=user_id,
-            progress_callback=fortschritt,
-        )
-
-        anzahl = len(matches)
-        update_run(
-            run_id,
-            status="completed",
-            step="Fertig!" if anzahl else "Keine Spiele gefunden",
-            current=anzahl,
-            total=anzahl,
-            matches_found=anzahl,
-            finished=True,
-        )
-        process_logger.info(f"[User {user_id}] Abruf abgeschlossen: {anzahl} Spiele")
-
-    except DFBCredentialsInvalidError as e:
-        # Separate branch as in the API path: on this code the frontend sends
-        # the user to the settings. Without it, after a nightly run they would
-        # only see "an error occurred".
-        process_logger.error(f"[User {user_id}] DFB-Login fehlgeschlagen: {e.message}")
-        update_run(
-            run_id,
-            status="failed",
-            step="Fehler",
-            error_code="DFB_CREDENTIALS_INVALID",
-            error_message="Die DFBnet-Zugangsdaten sind ungültig. Bitte prüfe Benutzername "
-                          "und Passwort in den Einstellungen.",
-            finished=True,
-        )
-        # Only after the run: if this write fails, the run should still show
-        # up as failed.
-        dfb_login_abgelehnt(user_id)
-
-    except Exception as e:
-        process_logger.error(f"[User {user_id}] Fehler: {e}", exc_info=True)
-        update_run(
-            run_id,
-            status="failed",
-            step="Fehler",
-            error_code="GENERATION_ERROR",
-            error_message="Beim nächtlichen Abruf ist ein Fehler aufgetreten.",
-            finished=True,
-        )
 
 
 class AutoScrapeScheduler:
@@ -114,12 +49,18 @@ class AutoScrapeScheduler:
             dfb_username = decrypt_credential(credentials['dfb_username_encrypted'])
             dfb_password = decrypt_credential(credentials['dfb_password_encrypted'])
 
+            # Somebody pressed "Aktualisieren" right before: a second browser with
+            # the same DFBnet login would only disturb that fetch.
+            if has_active_run(user_id):
+                logger.info(f"[User {user_id}] Es läuft bereits ein Abruf - überspringe")
+                return {"user_id": user_id, "email": email, "success": False, "reason": "already_running"}
+
             run_id = start_run(user_id)
 
             # Credentials passed directly as parameters (not via ENV!)
             process = multiprocessing.Process(
-                target=run_scrape_for_user,
-                args=(user_id, email, dfb_username, dfb_password, run_id),
+                target=fuehre_abruf_aus,
+                args=(user_id, run_id, dfb_username, dfb_password),
                 daemon=True
             )
             process.start()
@@ -128,9 +69,7 @@ class AutoScrapeScheduler:
             # With a time limit: if a child process hangs, the whole nightly
             # run would otherwise be blocked and none of the following users
             # would ever get their turn.
-            await asyncio.get_event_loop().run_in_executor(
-                None, process.join, USER_TIMEOUT_SECONDS
-            )
+            await asyncio.to_thread(process.join, USER_TIMEOUT_SECONDS)
 
             if process.is_alive():
                 logger.error(
@@ -138,15 +77,27 @@ class AutoScrapeScheduler:
                     "wird beendet"
                 )
                 process.terminate()
-                await asyncio.get_event_loop().run_in_executor(None, process.join, 10)
+                await asyncio.to_thread(process.join, 10)
                 update_run(run_id, status="failed", step="Zeitüberschreitung",
                            error_code="GENERATION_ERROR",
                            error_message="Der Abruf hat zu lange gedauert und wurde beendet.",
                            finished=True)
                 return {"user_id": user_id, "email": email, "success": False, "reason": "timeout"}
 
-            logger.info(f"[User {user_id}] Prozess abgeschlossen")
-            return {"user_id": user_id, "email": email, "success": True, "run_id": run_id}
+            # The process reports its result itself. If the run is still open, the
+            # process died without a word (out of memory, browser crash) - without
+            # this the interface would show it as running for another half hour.
+            status = (get_run(run_id) or {}).get("status")
+            if status in ACTIVE_STATUS:
+                logger.error(f"[User {user_id}] Prozess abgebrochen (Exit-Code {process.exitcode})")
+                update_run(run_id, status="failed", step="Abgebrochen",
+                           error_code="RUN_ABANDONED",
+                           error_message="Der Vorgang wurde unterbrochen. Bitte erneut starten.",
+                           finished=True)
+                return {"user_id": user_id, "email": email, "success": False, "reason": "process_died"}
+
+            logger.info(f"[User {user_id}] Prozess abgeschlossen ({status})")
+            return {"user_id": user_id, "email": email, "success": status == "completed", "run_id": run_id}
 
         except Exception as e:
             logger.error(f"[User {user_id}] Fehler: {e}", exc_info=True)
@@ -188,15 +139,20 @@ class AutoScrapeScheduler:
             return
 
         self._is_running = True
-        # Clean up runs left over from crashed previous nights
-        fail_stale_runs()
-        self.aktualisiere_ligatabellen()
-        logger.info("=" * 80)
-        logger.info("AUTOMATISCHER ABRUF GESTARTET")
-        logger.info(f"Zeitpunkt: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        logger.info("=" * 80)
 
+        # Everything from here on inside the try: if something failed before it,
+        # the flag would stay set and no night would ever fetch anything again.
         try:
+            # Clean up runs left over from crashed previous nights
+            fail_stale_runs()
+            # In a thread: a dozen requests to fussball.de with pauses in between
+            # would otherwise block the whole API for that long
+            await asyncio.to_thread(self.aktualisiere_ligatabellen)
+            logger.info("=" * 80)
+            logger.info("AUTOMATISCHER ABRUF GESTARTET")
+            logger.info(f"Zeitpunkt: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            logger.info("=" * 80)
+
             users = get_all_users()
             logger.info(f"Gefunden: {len(users)} User")
 

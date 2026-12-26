@@ -34,7 +34,7 @@ from core.config import load_environment
 load_environment()
 
 from scheduler import get_scheduler
-from main import scrape_matches
+from scheduler.abruf_prozess import fuehre_abruf_aus
 from utils.logger import setup_logger
 from utils.match_utils import generate_filename_from_match
 from utils.pdf_converter import convert_docx_bytes_to_pdf
@@ -53,7 +53,6 @@ from generator.spesen_calculator import (
 )
 from db.scrape_runs import (
     start_run,
-    update_run,
     get_latest_run,
     has_active_run,
     fail_stale_runs,
@@ -65,7 +64,6 @@ from db.matches import (
     count_distinct_matches,
 )
 from db.database import (
-    dfb_login_abgelehnt,
     init_database,
     log_download,
     log_spielbericht,
@@ -86,7 +84,6 @@ from core.errors import (
     ValidationError,
     api_error_handler,
     generic_exception_handler,
-    DFBCredentialsInvalidError
 )
 
 logger = setup_logger("api")
@@ -260,76 +257,6 @@ def _add_spesen_to_match(match: dict) -> dict:
     return match
 
 
-# ===== Scrape process =====
-
-def run_scrape_process(dfb_username: str, dfb_password: str, user_id: int, run_id: int):
-    """
-    Runs the scrape in its own process.
-
-    The separate process is needed because Playwright cannot run inside the
-    API's asyncio loop. Progress flows back through the scrape_runs table -
-    it used to be a metadata.json in the session folder.
-
-    Documents are no longer generated here: they are created on download.
-    """
-    from utils.logger import setup_logger
-    from core.errors import DFBCredentialsInvalidError
-
-    process_logger = setup_logger("scrape_process")
-
-    try:
-        process_logger.info(f"[User {user_id}] Starte Scrape")
-        update_run(run_id, status="scraping", step="Scraping gestartet...")
-
-        def fortschritt(current, total, step):
-            update_run(run_id, status="scraping", step=step, current=current, total=total)
-
-        matches = scrape_matches(
-            username=dfb_username,
-            password=dfb_password,
-            user_id=user_id,
-            progress_callback=fortschritt,
-        )
-
-        anzahl = len(matches)
-        update_run(
-            run_id,
-            status="completed",
-            step="Fertig!" if anzahl else "Keine Spiele gefunden",
-            current=anzahl,
-            total=anzahl,
-            matches_found=anzahl,
-            finished=True,
-        )
-        process_logger.info(f"[User {user_id}] Scrape abgeschlossen: {anzahl} Spiele")
-
-    except DFBCredentialsInvalidError as e:
-        process_logger.error(f"[User {user_id}] DFB-Login fehlgeschlagen: {e.message}")
-        update_run(
-            run_id,
-            status="failed",
-            step="Fehler",
-            error_code="DFB_CREDENTIALS_INVALID",
-            error_message="Die DFBnet-Zugangsdaten sind ungültig. Bitte prüfe Benutzername "
-                          "und Passwort in den Einstellungen.",
-            finished=True,
-        )
-        # Only after the run: if this write fails, the run should
-        # still show up as failed.
-        dfb_login_abgelehnt(user_id)
-
-    except Exception as e:
-        process_logger.error(f"[User {user_id}] Fehler beim Scrape: {e}", exc_info=True)
-        update_run(
-            run_id,
-            status="failed",
-            step="Fehler",
-            error_code="GENERATION_ERROR",
-            error_message="Beim Abrufen der Spiele ist ein Fehler aufgetreten.",
-            finished=True,
-        )
-
-
 @app.post("/api/generate")
 async def generate_spesen(
     request: GenerateRequest,
@@ -369,8 +296,8 @@ async def generate_spesen(
 
     # Credentials are passed directly as a parameter (not via ENV!)
     process = multiprocessing.Process(
-        target=run_scrape_process,
-        args=(dfb_username, dfb_password, user_id, run_id),
+        target=fuehre_abruf_aus,
+        args=(user_id, run_id, dfb_username, dfb_password),
         daemon=True
     )
     process.start()

@@ -94,48 +94,33 @@ class TestApi:
         assert client.get("/api/auth/me", headers=auth_header).json()["dfb_login_abgelehnt_seit"] is None
 
 
-class TestAbrufe:
-    """Both retrieval paths - by hand and at night - set the notice."""
+class TestAbruf:
+    """A fetch - by hand or at night, both run fuehre_abruf_aus - sets the notice."""
 
-    @pytest.fixture(params=["api", "scheduler"])
-    def abruf(self, request, monkeypatch):
-        def abgelehnt(**kwargs):
-            raise DFBCredentialsInvalidError("DFBnet meldet: falsches Passwort")
+    @staticmethod
+    def _abruf(user_id, monkeypatch, fehler):
+        import scheduler.abruf_prozess as modul
 
-        if request.param == "api":
-            import api.main_api as modul
+        def scheitert(**kwargs):
+            raise fehler
 
-            monkeypatch.setattr(modul, "scrape_matches", abgelehnt)
-            return lambda user_id, run_id: modul.run_scrape_process("u", "p", user_id, run_id)
+        monkeypatch.setattr(modul, "scrape_matches", scheitert)
+        run_id = start_run(user_id)
+        modul.fuehre_abruf_aus(user_id, run_id, "u", "p")
+        return get_run(run_id)
 
-        import scheduler.auto_scrape_scheduler as modul
+    def test_ablehnung_setzt_hinweis_und_lauf(self, mit_zugang, monkeypatch):
+        lauf = self._abruf(mit_zugang["id"], monkeypatch,
+                           DFBCredentialsInvalidError("DFBnet meldet: falsches Passwort"))
 
-        monkeypatch.setattr(modul, "scrape_matches", abgelehnt)
-        return lambda user_id, run_id: modul.run_scrape_for_user(user_id, "e", "u", "p", run_id)
-
-    def test_ablehnung_setzt_hinweis_und_lauf(self, mit_zugang, abruf):
-        run_id = start_run(mit_zugang["id"])
-        abruf(mit_zugang["id"], run_id)
-
-        lauf = get_run(run_id)
         assert lauf["status"] == "failed"
         assert lauf["error_code"] == "DFB_CREDENTIALS_INVALID"
         assert _seit(mit_zugang["id"]) is not None
 
-    def test_anderer_fehler_setzt_keinen_hinweis(self, mit_zugang, abruf, monkeypatch):
-        import api.main_api
-        import scheduler.auto_scrape_scheduler
+    def test_anderer_fehler_setzt_keinen_hinweis(self, mit_zugang, monkeypatch):
+        lauf = self._abruf(mit_zugang["id"], monkeypatch, RuntimeError("Playwright abgestuerzt"))
 
-        def kaputt(**kwargs):
-            raise RuntimeError("Playwright abgestuerzt")
-
-        monkeypatch.setattr(api.main_api, "scrape_matches", kaputt)
-        monkeypatch.setattr(scheduler.auto_scrape_scheduler, "scrape_matches", kaputt)
-
-        run_id = start_run(mit_zugang["id"])
-        abruf(mit_zugang["id"], run_id)
-
-        assert get_run(run_id)["error_code"] == "GENERATION_ERROR"
+        assert lauf["error_code"] == "GENERATION_ERROR"
         assert _seit(mit_zugang["id"]) is None
 
 

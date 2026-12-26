@@ -66,8 +66,8 @@ class TestGenerate:
         assert get_latest_run(user["id"]) is None
 
     def test_startet_lauf(self, client, user, auth_header, prozesse):
-        import api.main_api as modul
         from db.scrape_runs import get_run
+        from scheduler.abruf_prozess import fuehre_abruf_aus
 
         zugang_hinterlegen(user["id"], "dfb-login", "dfb-geheim")
 
@@ -86,9 +86,9 @@ class TestGenerate:
         prozess = prozesse[0]
         assert prozess.gestartet
         assert prozess.daemon is True
-        assert prozess.target is modul.run_scrape_process
+        assert prozess.target is fuehre_abruf_aus
         # Decrypted credentials are passed as parameters, not via ENV
-        assert prozess.args == ("dfb-login", "dfb-geheim", user["id"], daten["run_id"])
+        assert prozess.args == (user["id"], daten["run_id"], "dfb-login", "dfb-geheim")
 
     def test_body_ist_optional_leer(self, client, user, auth_header, prozesse):
         zugang_hinterlegen(user["id"])
@@ -148,11 +148,11 @@ class TestGenerate:
         assert client.post("/api/generate", headers=auth_header, json={}).status_code == 200
 
 
-# ===== run_scrape_process (without a process, called directly) =====
+# ===== fuehre_abruf_aus (without a process, called directly) =====
 
 class TestScrapeProzess:
     def test_erfolg_schreibt_abschluss(self, user, monkeypatch):
-        import api.main_api as modul
+        import scheduler.abruf_prozess as modul
         from db.scrape_runs import get_run, start_run
 
         aufrufe = []
@@ -165,7 +165,7 @@ class TestScrapeProzess:
         monkeypatch.setattr(modul, "scrape_matches", scrape)
         run_id = start_run(user["id"])
 
-        modul.run_scrape_process("login", "pw", user["id"], run_id)
+        modul.fuehre_abruf_aus(user["id"], run_id, "login", "pw")
 
         lauf = get_run(run_id)
         assert lauf["status"] == "completed"
@@ -177,13 +177,13 @@ class TestScrapeProzess:
         assert aufrufe[0]["user_id"] == user["id"]
 
     def test_keine_spiele(self, user, monkeypatch):
-        import api.main_api as modul
+        import scheduler.abruf_prozess as modul
         from db.scrape_runs import get_run, start_run
 
         monkeypatch.setattr(modul, "scrape_matches", lambda **kwargs: [])
         run_id = start_run(user["id"])
 
-        modul.run_scrape_process("login", "pw", user["id"], run_id)
+        modul.fuehre_abruf_aus(user["id"], run_id, "login", "pw")
 
         assert get_run(run_id)["step"] == "Keine Spiele gefunden"
         assert get_run(run_id)["status"] == "completed"
