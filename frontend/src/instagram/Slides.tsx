@@ -7,7 +7,7 @@ import {
     Nachtuhr,
     Saisontafel,
     Spieleliste,
-} from '@/components/landing/Schaufenster';
+} from './Schaufenster';
 import {ADRESSE, Beitrag, Etikett, Folie, Kachel, Leucht, STORY, Titel} from './Rahmen';
 
 /*

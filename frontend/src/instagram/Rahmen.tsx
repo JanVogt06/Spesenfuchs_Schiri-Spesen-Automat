@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {ArrowRight, Link2, Route} from 'lucide-react';
-import {Marke, Spielfeld} from '@/pages/Landing';
+import {Marke, Spielfeld} from './Marke';
 
 /*
  * Shared frame of all Instagram posts: night background, floodlight, grain,
