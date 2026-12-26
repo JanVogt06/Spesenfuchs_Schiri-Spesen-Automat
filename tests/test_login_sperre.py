@@ -125,3 +125,30 @@ class TestLoginEndpunkt:
         monkeypatch.setattr("api.auth.gesperrt_bis", lambda email: bis)
         meldung = _login(client, user["email"], user["password"]).json()["error"]["message"]
         assert "1 Minute " in meldung
+
+
+class TestNebenlaeufig:
+    def test_gleichzeitige_versuche_umgehen_die_sperre_nicht(self, client, user):
+        """The login runs in the thread pool - a burst must not get more guesses than a sequence."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(12) as pool:
+            antworten = list(pool.map(
+                lambda n: _login(client, user["email"], f"geraten-{n}").status_code, range(12)
+            ))
+
+        # The attempt that triggers the lock already answers with 429
+        assert antworten.count(401) == MAX_FEHLVERSUCHE - 1
+        assert _login(client, user["email"], user["password"]).status_code == 429
+
+    def test_unbekannte_adresse_prueft_trotzdem_ein_passwort(self, client, user, monkeypatch):
+        """Otherwise the shorter response time gives away which addresses have an account."""
+        from api import auth
+
+        geprueft = []
+        monkeypatch.setattr(auth, "verify_password", lambda p, h: geprueft.append(h) or False)
+
+        _login(client, "niemand@example.org", "x")
+        _login(client, user["email"], "x")
+
+        assert len(geprueft) == 2

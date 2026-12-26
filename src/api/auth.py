@@ -2,6 +2,7 @@
 Authentication endpoints - register and login with JWT + DFB credentials
 """
 import math
+import threading
 from datetime import datetime, UTC
 
 from fastapi import APIRouter, Depends, Header
@@ -47,6 +48,16 @@ router = APIRouter(prefix="/api/auth", tags=["authentication"])
 # otherwise bypass it.
 MIN_PASSWORT_LAENGE = 8
 
+# The handlers run in the thread pool. Checking the lock, the password and counting
+# the failure belong together: a burst of parallel guesses would otherwise all pass
+# the check before the first one is counted. The same goes for two registrations
+# with the same address.
+_konto_sperre = threading.Lock()
+
+# Compared against when the address is unknown, so that the answer takes just as
+# long as with a wrong password and does not reveal whether an account exists.
+_PLATZHALTER_HASH = hash_password("kein-konto")
+
 
 # ===== Request/Response Models =====
 
@@ -90,6 +101,7 @@ class DFBCredentialsResponse(BaseModel):
     success: bool
     message: str
 
+
 class ChangePasswordRequest(BaseModel):
     """Change-password request"""
     current_password: str
@@ -104,11 +116,10 @@ class ChangePasswordResponse(BaseModel):
 
 # ===== Dependency: Get Current User =====
 
-async def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
+def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
     """
     Extracts the user from the JWT token.
 
-    
     Used as a dependency: current_user = Depends(get_current_user)
     """
     if not authorization:
@@ -138,7 +149,7 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
 # ===== Endpoints =====
 
 @router.post("/register", response_model=AuthResponse, status_code=201)
-async def register(request: RegisterRequest):
+def register(request: RegisterRequest):
     """
     Registers a new user and returns a token.
 
@@ -154,11 +165,12 @@ async def register(request: RegisterRequest):
     # anyway.
     email = request.email.strip().lower()
 
-    if get_user_by_email(email):
-        raise ConflictError("Email bereits registriert")
-
     password_hash = hash_password(request.password)
-    user_id = create_user(email, password_hash)
+    with _konto_sperre:
+        if get_user_by_email(email):
+            raise ConflictError("Email bereits registriert")
+        user_id = create_user(email, password_hash)
+
     token = create_access_token(user_id)
 
     return AuthResponse(
@@ -168,15 +180,8 @@ async def register(request: RegisterRequest):
     )
 
 
-@router.post("/login", response_model=AuthResponse)
-async def login(request: LoginRequest):
-    """
-    Login with email and password, returns a token.
-
-    After MAX_FEHLVERSUCHE wrong passwords in a row the address is locked
-    for SPERRDAUER_MINUTEN - also for the correct password, otherwise
-    guessing could continue during the lock.
-    """
+def _anmelden(request: LoginRequest) -> dict:
+    """Checks address and password and returns the user, otherwise raises."""
     if bis := gesperrt_bis(request.email):
         minuten = math.ceil((bis - datetime.now(UTC)).total_seconds() / 60)
         raise LoginGesperrtError(max(minuten, 1))
@@ -185,7 +190,10 @@ async def login(request: LoginRequest):
 
     # An unknown address and a wrong password count the same, so that
     # neither the message nor the lock reveals whether an account exists.
-    if not user or not verify_password(request.password, user['password_hash']):
+    passwort_stimmt = verify_password(
+        request.password, user['password_hash'] if user else _PLATZHALTER_HASH
+    )
+    if not user or not passwort_stimmt:
         verbleibend = fehlversuch_merken(request.email)
 
         if verbleibend == 0:
@@ -202,6 +210,20 @@ async def login(request: LoginRequest):
         raise AuthenticationError("Falsche Email oder Passwort")
 
     fehlversuche_loeschen(request.email)
+    return user
+
+
+@router.post("/login", response_model=AuthResponse)
+def login(request: LoginRequest):
+    """
+    Login with email and password, returns a token.
+
+    After MAX_FEHLVERSUCHE wrong passwords in a row the address is locked
+    for SPERRDAUER_MINUTEN - also for the correct password, otherwise
+    guessing could continue during the lock.
+    """
+    with _konto_sperre:
+        user = _anmelden(request)
 
     # Create token
     token = create_access_token(user['id'])
@@ -220,7 +242,7 @@ async def login(request: LoginRequest):
 
 
 @router.get("/me", response_model=UserInfo)
-async def get_me(current_user: dict = Depends(get_current_user)):
+def get_me(current_user: dict = Depends(get_current_user)):
     """
     Returns information about the currently logged-in user.
     Requires a token in the Authorization header.
@@ -237,7 +259,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/dfb-credentials", response_model=DFBCredentialsResponse)
-async def save_dfb_credentials(
+def save_dfb_credentials(
     request: DFBCredentialsRequest,
     current_user: dict = Depends(get_current_user)
 ):
@@ -293,7 +315,7 @@ async def save_dfb_credentials(
 
 
 @router.get("/dfb-credentials/status")
-async def check_dfb_credentials(current_user: dict = Depends(get_current_user)):
+def check_dfb_credentials(current_user: dict = Depends(get_current_user)):
     """
     Checks whether the user has stored DFB credentials.
     """
@@ -306,8 +328,9 @@ async def check_dfb_credentials(current_user: dict = Depends(get_current_user)):
         "message": "DFB-Credentials gespeichert" if dfb_creds else "Keine DFB-Credentials gespeichert"
     }
 
+
 @router.post("/change-password", response_model=ChangePasswordResponse)
-async def change_password(
+def change_password(
         request: ChangePasswordRequest,
         current_user: dict = Depends(get_current_user)
 ):

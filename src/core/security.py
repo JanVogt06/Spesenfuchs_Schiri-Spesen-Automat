@@ -8,6 +8,7 @@ import hmac
 import secrets
 import jwt
 from datetime import datetime, timedelta, UTC
+from typing import Optional
 
 # Load JWT configuration from .env
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
@@ -21,6 +22,17 @@ ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_EXPIRATION_DAYS", "90"))
 
 
+# Not part of the stored hash: changing it invalidates every existing password
+PBKDF2_ITERATIONEN = 100_000
+
+
+def _ableiten(password: str, salt: str) -> str:
+    """PBKDF2 of the password with this salt, as hex."""
+    return hashlib.pbkdf2_hmac(
+        'sha256', password.encode('utf-8'), salt.encode('utf-8'), PBKDF2_ITERATIONEN
+    ).hex()
+
+
 def hash_password(password: str) -> str:
     """
     Creates a secure hash from a password.
@@ -31,19 +43,8 @@ def hash_password(password: str) -> str:
     Returns:
         Hash string (safe to store)
     """
-    # Generate a random salt
     salt = secrets.token_hex(16)
-
-    # Create the hash
-    password_hash = hashlib.pbkdf2_hmac(
-        'sha256',
-        password.encode('utf-8'),
-        salt.encode('utf-8'),
-        100000  # iterations
-    )
-
-    # Combine salt + hash for storage
-    return f"{salt}${password_hash.hex()}"
+    return f"{salt}${_ableiten(password, salt)}"
 
 
 def verify_password(password: str, password_hash: str) -> bool:
@@ -61,16 +62,8 @@ def verify_password(password: str, password_hash: str) -> bool:
         # Split salt and hash
         salt, stored_hash = password_hash.split('$')
 
-        # Recompute the hash with the same salt
-        new_hash = hashlib.pbkdf2_hmac(
-            'sha256',
-            password.encode('utf-8'),
-            salt.encode('utf-8'),
-            100000
-        )
-
         # Compare in constant time so the runtime reveals nothing about the hash
-        return hmac.compare_digest(new_hash.hex(), stored_hash)
+        return hmac.compare_digest(_ableiten(password, salt), stored_hash)
     except (ValueError, TypeError, AttributeError):
         # Corrupt or missing hash
         return False
@@ -100,7 +93,7 @@ def create_access_token(user_id: int) -> str:
     return token
 
 
-def decode_access_token(token: str) -> int:
+def decode_access_token(token: str) -> Optional[int]:
     """
     Decodes a JWT token and returns the user_id.
 
