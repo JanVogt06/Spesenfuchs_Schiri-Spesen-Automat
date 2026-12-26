@@ -1,24 +1,21 @@
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
-import {Separator} from '@/components/ui/separator';
-import {Badge} from '@/components/ui/badge';
+import {Abschnitt} from '@/components/Abschnitt';
+import {Datumsfeld} from '@/components/Datumsfeld';
+import {Karte, KartenZahl, type Kartenart} from '@/components/Karten';
+import {summenzeile} from '@/components/tabelle';
 import {Link} from 'react-router-dom';
-import {Calendar, ChevronRight, FileText, Paperclip} from 'lucide-react';
+import {Paperclip} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {formatDatum} from '@/lib/datum';
 import {spielberichtPfad} from '@/lib/spielberichte';
+import {cn} from '@/lib/utils';
 import {formatKarte, summeKarten, type SaisonSpiel} from '@/lib/saison';
 
 interface SaisonSpieleProps {
     spiele: SaisonSpiel[];
 }
 
-/** "2026-09-20" -> "20.09.2026" */
-function formatDatum(iso: string): string {
-    const teile = (iso || '').split('-');
-    return teile.length === 3 ? `${teile[2]}.${teile[1]}.${teile[0]}` : iso;
-}
-
 function gespannText(spiel: SaisonSpiel): string {
-    return spiel.gespann.map((p) => `${p.rolle} ${p.name}`).join(' · ');
+    return spiel.gespann.map((p) => `${p.rolle.replace(' ', '\u00a0')} ${p.name}`).join(' · ');
 }
 
 /** Button to the match report - with paperclip and count when documents are attached */
@@ -31,92 +28,71 @@ function BerichtButton({spiel, className}: {spiel: SaisonSpiel; className?: stri
                 to={spielberichtPfad(id, 'saison')}
                 title={dokumente ? `Spielbericht mit ${dokumente} Dokument(en) öffnen` : 'Spielbericht öffnen'}
             >
-                <FileText className="size-3.5 text-primary"/>
                 Bericht
                 {dokumente > 0 && (
                     <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                         <Paperclip className="size-3"/>{dokumente}
                     </span>
                 )}
-                <ChevronRight className="size-3.5 text-muted-foreground"/>
             </Link>
         </Button>
     );
 }
 
-/**
- * Card columns in the order of the DFBnet table.
- *
- * The three cards per team appear there only as symbols in the header; here
- * they carry an abbreviation so the column stays readable without a legend.
- */
-const KARTEN: {feld: keyof SaisonSpiel; kurz: string; titel: string}[] = [
-    {feld: 'heim_gelb', kurz: 'G', titel: 'Heim: Gelbe Karten'},
-    {feld: 'heim_gelbrot', kurz: 'GR', titel: 'Heim: Gelb-Rote Karten'},
-    {feld: 'heim_rot', kurz: 'R', titel: 'Heim: Rote Karten'},
-    {feld: 'gast_gelb', kurz: 'G', titel: 'Gast: Gelbe Karten'},
-    {feld: 'gast_gelbrot', kurz: 'GR', titel: 'Gast: Gelb-Rote Karten'},
-    {feld: 'gast_rot', kurz: 'R', titel: 'Gast: Rote Karten'},
+/** Card columns in the order of the DFBnet table, drawn as the cards they count */
+const KARTEN: {feld: keyof SaisonSpiel; art: Kartenart; titel: string}[] = [
+    {feld: 'heim_gelb', art: 'gelb', titel: 'Heim: Gelbe Karten'},
+    {feld: 'heim_gelbrot', art: 'gelbrot', titel: 'Heim: Gelb-Rote Karten'},
+    {feld: 'heim_rot', art: 'rot', titel: 'Heim: Rote Karten'},
+    {feld: 'gast_gelb', art: 'gelb', titel: 'Gast: Gelbe Karten'},
+    {feld: 'gast_gelbrot', art: 'gelbrot', titel: 'Gast: Gelb-Rote Karten'},
+    {feld: 'gast_rot', art: 'rot', titel: 'Gast: Rote Karten'},
 ];
 
 export function SaisonSpiele({spiele}: SaisonSpieleProps) {
     if (spiele.length === 0) {
         return (
-            <Card className="gap-0 overflow-hidden py-0">
-                <CardHeader className="flex h-11 flex-row items-center gap-2 px-4 py-0 sm:px-6">
-                    <Calendar className="size-4 text-muted-foreground"/>
-                    <CardTitle className="text-sm">Geleitete Spiele</CardTitle>
-                </CardHeader>
-                <Separator/>
-                <CardContent className="p-6">
-                    <p className="text-sm text-muted-foreground">
-                        In dieser Saison ist kein geleitetes Spiel verzeichnet.
-                    </p>
-                </CardContent>
-            </Card>
+            <Abschnitt titel="Geleitete Spiele">
+                <p className="text-sm text-muted-foreground">
+                    In dieser Saison ist kein geleitetes Spiel verzeichnet.
+                </p>
+            </Abschnitt>
         );
     }
 
     return (
-        <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="flex h-11 flex-row items-center justify-between gap-2 px-4 py-0 sm:px-6">
-                <div className="flex items-center gap-2">
-                    <Calendar className="size-4 text-muted-foreground"/>
-                    <CardTitle className="text-sm">Geleitete Spiele</CardTitle>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                    {spiele.length} {spiele.length === 1 ? 'Spiel' : 'Spiele'}
-                </span>
-            </CardHeader>
-            <Separator/>
-
+        <Abschnitt
+            titel="Geleitete Spiele"
+            rechts={`${spiele.length} ${spiele.length === 1 ? 'Spiel' : 'Spiele'}`}
+            randlos
+        >
             {/* Wide view: the table as in DFBnet */}
-            <CardContent className="hidden p-0 lg:block">
+            <div className="hidden lg:block">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             {/* Two rows as in DFBnet: the cards sit there under a
-                                shared heading per team. In one row,
-                                "G" for Gast and "G" for Gelb could not be told apart. */}
-                            <tr className="text-xs tracking-wide text-muted-foreground uppercase">
-                                <th className="px-4 pt-2 text-left font-medium sm:px-6" rowSpan={2}>Datum</th>
-                                <th className="px-3 pt-2 text-left font-medium" rowSpan={2}>Liga</th>
-                                <th className="px-3 pt-2 text-left font-medium" rowSpan={2}>Heim</th>
-                                <th className="px-3 pt-2 text-left font-medium" rowSpan={2}>Gast</th>
-                                <th className="px-3 pt-2 text-center font-medium" rowSpan={2}>Erg.</th>
+                                shared heading per team */}
+                            <tr className="text-sm text-muted-foreground">
+                                <th className="px-4 pt-2 pb-1.5 align-bottom text-left font-medium sm:px-5" rowSpan={2}>Datum</th>
+                                <th className="px-3 pt-2 pb-1.5 align-bottom text-left font-medium" rowSpan={2}>Liga</th>
+                                <th className="px-3 pt-2 pb-1.5 align-bottom text-left font-medium" rowSpan={2}>Heim</th>
+                                <th className="px-3 pt-2 pb-1.5 align-bottom text-left font-medium" rowSpan={2}>Gast</th>
+                                <th className="px-3 pt-2 pb-1.5 align-bottom text-center font-medium" rowSpan={2}>Erg.</th>
                                 <th className="border-l px-1.5 pt-2 text-center font-medium" colSpan={3}>Heim</th>
                                 <th className="border-l px-1.5 pt-2 text-center font-medium" colSpan={3}>Gast</th>
-                                <th className="border-l px-4 pt-2 text-left font-medium sm:px-6" rowSpan={2}>Gespann</th>
-                                <th className="px-3 pt-2 text-left font-medium" rowSpan={2}>Bericht</th>
+                                <th className="border-l px-4 pt-2 pb-1.5 align-bottom text-left font-medium sm:px-5" rowSpan={2}>Gespann</th>
+                                <th className="px-3 pt-2 pb-1.5 align-bottom text-left font-medium" rowSpan={2}>Bericht</th>
                             </tr>
-                            <tr className="border-b text-xs text-muted-foreground">
+                            <tr className="border-b">
                                 {KARTEN.map((karte, i) => (
                                     <th
                                         key={karte.feld}
                                         title={karte.titel}
                                         className={`px-1.5 pb-2 text-center font-medium ${i % 3 === 0 ? 'border-l' : ''}`}
                                     >
-                                        {karte.kurz}
+                                        <Karte art={karte.art}/>
+                                        <span className="sr-only">{karte.titel}</span>
                                     </th>
                                 ))}
                             </tr>
@@ -124,7 +100,7 @@ export function SaisonSpiele({spiele}: SaisonSpieleProps) {
                         <tbody>
                             {spiele.map((spiel) => (
                                 <tr key={spiel.id} className="border-b last:border-0 align-top">
-                                    <td className="px-4 py-2 whitespace-nowrap sm:px-6">
+                                    <td className="px-4 py-2 whitespace-nowrap sm:px-5">
                                         {formatDatum(spiel.datum)}
                                         {spiel.uhrzeit && (
                                             <span className="block text-xs text-muted-foreground">{spiel.uhrzeit}</span>
@@ -142,14 +118,14 @@ export function SaisonSpiele({spiele}: SaisonSpieleProps) {
                                             {formatKarte(spiel[karte.feld] as number | null)}
                                         </td>
                                     ))}
-                                    <td className="border-l px-4 py-2 sm:px-6">
+                                    <td className="border-l px-4 py-2 sm:px-5">
                                         <div className="space-y-0.5">
                                             {spiel.gespann.map((person, index) => (
                                                 <div key={`${person.rolle}-${index}`} className="flex gap-2">
                                                     <span className="w-12 shrink-0 text-xs text-muted-foreground">
                                                         {person.rolle}
                                                     </span>
-                                                    <span className={person.ist_selbst ? 'font-medium text-primary' : ''}>
+                                                    <span className={cn('whitespace-nowrap', person.ist_selbst && 'font-medium text-primary')}>
                                                         {person.name}
                                                     </span>
                                                 </div>
@@ -163,8 +139,8 @@ export function SaisonSpiele({spiele}: SaisonSpieleProps) {
                             ))}
                         </tbody>
                         <tfoot>
-                            <tr className="bg-muted/40 text-xs font-medium">
-                                <td className="px-4 py-2 sm:px-6" colSpan={4}>Summe Karten</td>
+                            <tr className={summenzeile}>
+                                <td className="px-4 py-2 sm:px-5" colSpan={4}>Summe Karten</td>
                                 <td/>
                                 {KARTEN.map((karte, i) => (
                                     <td
@@ -180,48 +156,43 @@ export function SaisonSpiele({spiele}: SaisonSpieleProps) {
                         </tfoot>
                     </table>
                 </div>
-            </CardContent>
+            </div>
 
-            {/* Narrow view: the same data as cards, the table does not fit on a phone */}
-            <CardContent className="space-y-3 p-4 lg:hidden">
+            {/* Narrow view: the same data as a fixture list, the table does not fit on a phone */}
+            <ul className="lg:hidden">
                 {spiele.map((spiel) => (
-                    <div key={spiel.id} className="rounded-lg border border-dashed p-3 text-sm">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                                <p className="font-medium break-words">
-                                    {spiel.heim} – {spiel.gast}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {formatDatum(spiel.datum)}{spiel.uhrzeit && `, ${spiel.uhrzeit}`} · {spiel.liga}
-                                </p>
+                    <li key={spiel.id} className="flex gap-3 border-b px-4 py-4 text-sm last:border-b-0">
+                        <Datumsfeld iso={spiel.datum} uhrzeit={spiel.uhrzeit}/>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-3">
+                                <p className="text-base leading-snug font-semibold break-words">{spiel.heim} – {spiel.gast}</p>
+                                <span className="shrink-0 text-lg leading-snug font-semibold tabular-nums">
+                                    {spiel.ergebnis}
+                                </span>
                             </div>
-                            <span className="shrink-0 font-mono font-medium">{spiel.ergebnis}</span>
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                            {spiel.eigene_rolle && (
-                                <Badge variant="secondary" className="font-normal">{spiel.eigene_rolle}</Badge>
-                            )}
-                            <span className="text-muted-foreground">
-                                H {formatKarte(spiel.heim_gelb)}/{formatKarte(spiel.heim_gelbrot)}/{formatKarte(spiel.heim_rot)}
-                            </span>
-                            <span className="text-muted-foreground">
-                                G {formatKarte(spiel.gast_gelb)}/{formatKarte(spiel.gast_gelbrot)}/{formatKarte(spiel.gast_rot)}
-                            </span>
-                        </div>
-
-                        {spiel.gespann.length > 0 && (
-                            <p className="mt-1.5 text-xs break-words text-muted-foreground">
-                                {gespannText(spiel)}
+                            <p className="text-muted-foreground">
+                                {[spiel.eigene_rolle, spiel.liga].filter(Boolean).join(' · ')}
                             </p>
-                        )}
-
-                        {spiel.spielbericht && (
-                            <BerichtButton spiel={spiel} className="mt-3 w-full justify-center"/>
-                        )}
-                    </div>
+                            <p className="mt-1 flex flex-wrap gap-x-4">
+                                {(['heim', 'gast'] as const).map((seite) => (
+                                    <span key={seite} className="inline-flex gap-1.5 not-has-[.karte]:hidden">
+                                        <span className="text-muted-foreground">{seite === 'heim' ? 'Heim' : 'Gast'}</span>
+                                        <KartenZahl
+                                            gelb={spiel[`${seite}_gelb`]}
+                                            gelbrot={spiel[`${seite}_gelbrot`]}
+                                            rot={spiel[`${seite}_rot`]}
+                                        />
+                                    </span>
+                                ))}
+                            </p>
+                            {spiel.gespann.length > 0 && (
+                                <p className="mt-1 break-words text-muted-foreground">{gespannText(spiel)}</p>
+                            )}
+                            <BerichtButton spiel={spiel} className="mt-2.5"/>
+                        </div>
+                    </li>
                 ))}
-            </CardContent>
-        </Card>
+            </ul>
+        </Abschnitt>
     );
 }

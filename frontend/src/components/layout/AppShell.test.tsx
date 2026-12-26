@@ -117,10 +117,10 @@ describe('AppShell - Navigation', () => {
         await waitFor(() => expect(apiGet).toHaveBeenCalled());
 
         const aktiv = kopfzeile().getByRole('button', {name: 'Saison'});
-        expect(aktiv).toHaveClass('bg-primary/10', 'text-primary');
+        expect(aktiv).toHaveClass('bg-secondary');
         expect(aktiv).toHaveAttribute('aria-current', 'page');
         for (const name of ['Übersicht', 'Spiele', 'Statistik', 'Beobachtungen', /Mehr/]) {
-            expect(kopfzeile().getByRole('button', {name})).not.toHaveClass('text-primary');
+            expect(kopfzeile().getByRole('button', {name})).not.toHaveClass('bg-secondary');
         }
     });
 
@@ -132,7 +132,7 @@ describe('AppShell - Navigation', () => {
             expect(kopfzeile().queryByRole('button', {name})).not.toBeInTheDocument();
         }
         const mehr = kopfzeile().getByRole('button', {name: /Mehr/});
-        expect(mehr).toHaveClass('text-primary');
+        expect(mehr).toHaveClass('bg-secondary');
 
         await userEvent.click(mehr);
         const menue = within(screen.getByRole('navigation', {name: 'Weitere Seiten'}));

@@ -122,7 +122,7 @@ function PinBadge({punkt, modus}: { punkt: GeoPunkt; modus: 'light' | 'dark' }) 
     return (
         <span
             aria-hidden="true"
-            className="inline-flex h-5 shrink-0 items-center justify-center px-1 text-[10px] font-bold"
+            className="inline-flex h-5 shrink-0 items-center justify-center px-1 text-[10px] font-semibold"
             style={{
                 minWidth: '20px',
                 background: farbe,
@@ -256,7 +256,7 @@ export function MatchMap({matchId}: MatchMapProps) {
         };
     }, [daten, resolvedTheme]);
 
-    const rahmen = 'rounded-lg border border-dashed';
+    const rahmen = 'border';
 
     if (laedt) {
         return (
@@ -318,9 +318,8 @@ export function MatchMap({matchId}: MatchMapProps) {
               there is only one pin on the map; one line per person would list this pin twice
               and the second time show a color that is not there at all.
               This way the legend reads as what it is: the map in text form.
-              So liest sich die Legende als das, was sie ist: die Karte in Text.
             */}
-            <ul className="grid gap-1.5 text-xs sm:grid-cols-2">
+            <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
                 {daten.punkte.map(punkt => (
                     <li key={`${punkt.lat},${punkt.lon}`} className="flex items-start gap-2">
                         <PinBadge punkt={punkt} modus={resolvedTheme}/>

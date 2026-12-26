@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {getFahrtVorschlaege, type FahrtVorschlaege as Vorschlaege, type RollenPraefix} from '@/lib/matches';
 import {beschreibeFahrgemeinschaft, rollenName, treffpunktLink} from '@/lib/fahrten';
-import {Car, Loader2, MapPin, Route, Users} from 'lucide-react';
+import {Loader2, MapPin} from 'lucide-react';
 
 interface FahrtVorschlaegeProps {
     matchId: number;
@@ -30,7 +30,7 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
 
     if (fehler || daten?.quelle === 'gestoert') {
         return (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
                 Kilometer-Vorschläge gerade nicht verfügbar – die Adresssuche antwortet nicht.
             </p>
         );
@@ -38,7 +38,7 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
 
     if (!daten) {
         return (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin"/>
                 Berechne Strecken…
             </p>
@@ -48,7 +48,7 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
     const einzeln = Object.entries(daten.einzeln.km) as [RollenPraefix, number][];
     if (daten.ohne_spielort || einzeln.length === 0) {
         return (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
                 Für Kilometer-Vorschläge fehlt {daten.ohne_spielort ? 'der Ort der Spielstätte' : 'eine auffindbare Anschrift'}.
             </p>
         );
@@ -56,19 +56,17 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
 
     return (
         <div role="group" className="space-y-2" aria-label="Kilometer-Vorschläge">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <Route className="size-3.5"/>
+            <p className="text-sm font-semibold">
                 Vorschlag, jeweils Hin- und Rückfahrt
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
                 <div className="min-w-0 text-sm">
                     <p className="flex items-center gap-1.5 font-medium">
-                        <Car className="size-3.5 shrink-0 text-muted-foreground"/>
                         Jeder fährt allein
                         <span className="font-normal text-muted-foreground">· {daten.einzeln.gesamt} km</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {einzeln.map(([rolle, km]) => `${rollenName(rolle, daten.selbst)} ${km} km`).join(' · ')}
                     </p>
                 </div>
@@ -80,17 +78,16 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
             {daten.fahrgemeinschaften.map((vorschlag, index) => (
                 <div
                     key={index}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 ring-1 ring-primary/15"
+                    className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
                 >
                     <div className="min-w-0 text-sm">
                         <p className="flex flex-wrap items-center gap-x-1.5 font-medium">
-                            <Users className="size-3.5 shrink-0 text-primary"/>
                             Fahrgemeinschaft
                             <span className="font-normal text-muted-foreground">· {vorschlag.gesamt} km</span>
-                            <span className="text-xs font-normal text-primary">spart {vorschlag.ersparnis} km</span>
+                            <span className="text-sm font-normal text-primary">spart {vorschlag.ersparnis} km</span>
                         </p>
                         {beschreibeFahrgemeinschaft(vorschlag, daten.selbst).map((zeile) => (
-                            <p key={zeile.text} className="text-xs text-muted-foreground">
+                            <p key={zeile.text} className="text-sm text-muted-foreground">
                                 {zeile.text}
                                 {zeile.treffpunkt && (
                                     <>
@@ -116,7 +113,7 @@ export function FahrtVorschlaege({matchId, onUebernehmen}: FahrtVorschlaegeProps
             ))}
 
             {(daten.quelle === 'luftlinie' || daten.ohne_anschrift.length > 0) && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     {daten.quelle === 'luftlinie' && 'Routenplaner nicht erreichbar – grob über die Luftlinie geschätzt. '}
                     {daten.ohne_anschrift.length > 0
                         && `Ohne auffindbare Anschrift: ${daten.ohne_anschrift.join(', ')}.`}

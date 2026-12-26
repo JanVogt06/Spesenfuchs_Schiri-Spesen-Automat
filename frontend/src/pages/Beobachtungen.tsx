@@ -1,18 +1,12 @@
 import {useState, useEffect, useCallback, useMemo} from 'react';
-import {Button} from '@/components/ui/button';
+import {Meldung, Laden, Leer} from '@/components/Meldung';
+import {fehlertext} from '@/lib/fehler';
+import {Auswahl} from '@/components/Auswahl';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {BeobachtungsKarte} from '@/components/beobachtungen/BeobachtungsKarte';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {angeboteneSaisons, getBeobachtungen, nachStaffel, type BeobachtungsDaten} from '@/lib/beobachtungen';
-import {AlertCircle, ClipboardCheck, Loader2} from 'lucide-react';
-import {cn} from '@/lib/utils';
-
-function fehlertext(err: unknown, fallback: string): string {
-    const detail = (err as {response?: {data?: {error?: {message?: string}}}})
-        ?.response?.data?.error?.message;
-    return detail || fallback;
-}
 
 export function BeobachtungenPage() {
     const [daten, setDaten] = useState<BeobachtungsDaten | null>(null);
@@ -66,58 +60,31 @@ export function BeobachtungenPage() {
             actions={<AktualisierenButton run={run} laeuft={isStarting || isRunning} onClick={startGeneration}/>}
         >
             {displayError && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 ring-1 ring-destructive/20">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                    <p className="text-sm break-words text-destructive">{displayError}</p>
-                </div>
+                <Meldung art="fehler" className="mb-6">{displayError}</Meldung>
             )}
 
             {isRunning && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg border bg-muted/30 px-4 py-3">
-                    <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground"/>
-                    <p className="text-sm text-muted-foreground">
-                        {run?.progress?.step || 'Aktualisierung läuft...'} Die Beobachtungen werden beim Abruf
-                        mitgelesen und erscheinen hier automatisch.
-                    </p>
-                </div>
+                <Meldung art="laeuft" className="mb-6">
+                    {run?.progress?.step || 'Aktualisierung läuft...'} Die Beobachtungen werden beim Abruf
+                    mitgelesen und erscheinen hier automatisch.
+                </Meldung>
             )}
 
             {isLoading ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="size-5 animate-spin"/>
-                    Lade Beobachtungen...
-                </div>
+                <Laden>Lade Beobachtungen...</Laden>
             ) : saisons.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-center">
-                    <span className="grid size-14 place-items-center rounded-2xl border border-dashed bg-muted/30">
-                        <ClipboardCheck className="size-6 text-muted-foreground"/>
-                    </span>
-                    <p className="text-sm font-medium">Noch keine Beobachtungen</p>
-                    <p className="max-w-xs text-sm text-muted-foreground">
-                        Sie werden beim nächsten Abruf aus DFBnet mitgeladen – über den Button oben
-                        oder automatisch in der Nacht.
-                    </p>
-                </div>
+                <Leer titel="Noch keine Beobachtungen">
+                    Sie werden beim nächsten Abruf aus DFBnet mitgeladen – über den Button oben
+                    oder automatisch in der Nacht.
+                </Leer>
             ) : (
                 <div className="space-y-4">
-                    <div className="flex flex-wrap gap-1.5">
-                        {saisons.map((saison) => (
-                            <Button
-                                key={saison}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setGewaehlt(saison)}
-                                className={cn(
-                                    'text-muted-foreground',
-                                    gewaehlt === saison &&
-                                        'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
-                                )}
-                            >
-                                {saison}
-                                <span className="ml-1 text-xs opacity-70">({anzahlJeSaison.get(saison) ?? 0})</span>
-                            </Button>
-                        ))}
-                    </div>
+                    <Auswahl
+                        label="Saison"
+                        eintraege={saisons.map((s) => ({wert: s, label: s, anzahl: anzahlJeSaison.get(s) ?? 0}))}
+                        gewaehlt={gewaehlt}
+                        onWaehlen={setGewaehlt}
+                    />
 
                     <BeobachtungsKarte
                         titel="Herren"

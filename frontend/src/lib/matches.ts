@@ -42,6 +42,17 @@ export interface MatchExpenses {
     sra2_oevm?: number | null;
 }
 
+/** Rates the server worked out; without a rate the hint says why */
+export interface SpesenInfo {
+    sr: number | null;
+    sra: number | null;
+    sr_formatted: string;
+    sra_formatted: string;
+    is_punktspiel: boolean;
+    sra_count?: number;
+    hinweis: string | null;
+}
+
 export interface MatchData {
     spiel_info: SpielInfo;
     schiedsrichter: Schiedsrichter[];
@@ -51,6 +62,9 @@ export interface MatchData {
     _datum?: string;
     _filename?: string;
     _expenses?: MatchExpenses | null;
+    _spesen?: SpesenInfo;
+    /** "SR", "SRA 1", ...; null if the user cannot be told apart in the crew */
+    _eigene_rolle?: string | null;
     /** Set when a future assignment no longer appears in DFBnet */
     _missing_since?: string | null;
     /** The match report from DFBnet, once the match is over and the report has been read */

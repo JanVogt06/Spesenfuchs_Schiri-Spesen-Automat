@@ -35,16 +35,14 @@ export function DfbLoginHinweis({abgelehntSeit}: {abgelehntSeit: string}) {
     return (
         <div
             role="alert"
-            className="mb-6 flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:gap-4"
+            className="mb-6 flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/8 p-4 sm:flex-row sm:items-center sm:gap-4"
         >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-destructive text-white">
-                <KeyRound className="size-5"/>
-            </span>
+            <KeyRound className="size-6 shrink-0 text-destructive"/>
             <div className="min-w-0 flex-1">
                 <p className="font-semibold text-destructive">
                     DFBnet lehnt deine Zugangsdaten ab
                 </p>
-                <p className="mt-0.5 text-sm break-words text-destructive/90">
+                <p className="mt-0.5 text-sm break-words text-foreground">
                     {seit ? `Seit dem ${seit} ` : 'Zurzeit '}
                     schlägt die Anmeldung bei DFBnet fehl. Bis du die Zugangsdaten erneuerst, kommen keine
                     neuen Ansetzungen, Saisondaten oder Beobachtungen dazu. Meist hat DFBnet ein neues
@@ -54,7 +52,7 @@ export function DfbLoginHinweis({abgelehntSeit}: {abgelehntSeit: string}) {
             {/* Solid fill instead of the pale destructive variant: this is
                 the one button to press here */}
             <Button
-                className="shrink-0 bg-destructive text-white hover:bg-destructive/90 sm:self-center"
+                className="shrink-0 bg-destructive text-card hover:bg-destructive/90 sm:self-center"
                 onClick={zumFormular}
             >
                 Zugangsdaten erneuern

@@ -21,7 +21,7 @@ export function AktualisierenButton({run, laeuft, onClick}: AktualisierenButtonP
         <div className="flex items-center gap-2.5">
             {stand && !laeuft && (
                 <p
-                    className="text-right text-[0.6875rem] leading-tight text-muted-foreground"
+                    className="text-right text-xs leading-tight text-muted-foreground"
                     title={`Zuletzt aus DFBnet gelesen am ${stand.toLocaleString('de-DE', {dateStyle: 'medium', timeStyle: 'short'})}`}
                 >
                     <span className="block">Stand</span>

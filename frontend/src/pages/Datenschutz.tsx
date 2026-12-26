@@ -1,31 +1,25 @@
-import {Button} from '@/components/ui/button';
-import {Card, CardContent} from '@/components/ui/card';
-import {useNavigate} from 'react-router-dom';
-import {ArrowLeft, Shield, Server, Mail, Receipt, Map as MapIcon} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {Marke} from '@/components/Marke';
 
 export function Datenschutz() {
-    const navigate = useNavigate();
-
     const sections = [
         {
-            icon: Mail,
             title: 'Verantwortlicher',
             content: (
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="leading-relaxed">
                     Jan Vogt<br/>
                     E-Mail: <a href="mailto:spesen-generator@jan-vogt.dev" className="text-foreground underline underline-offset-4 hover:no-underline">spesen-generator@jan-vogt.dev</a>
                 </p>
             ),
         },
         {
-            icon: Server,
             title: 'Erhobene Daten',
             content: (
                 <>
-                    <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mb-2 leading-relaxed">
                         Wir speichern folgende Daten zur Bereitstellung des Dienstes:
                     </p>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                    <ul className="list-inside list-disc space-y-1.5">
                         <li>Benutzername und Passwort (gehashed mit PBKDF2)</li>
                         <li>DFBnet-Zugangsdaten (verschlüsselt mit Fernet)</li>
                         <li>Aus DFBnet abgerufene Spieldaten: Paarung, Anstoß, Spielklasse und Spielstätte</li>
@@ -63,7 +57,7 @@ export function Datenschutz() {
                             jedes Downloads sowie Verlauf und Fehlermeldungen der DFBnet-Abrufe
                         </li>
                     </ul>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-2 leading-relaxed">
                         Erzeugte Abrechnungen werden nicht gespeichert. Sie entstehen bei jedem Download
                         neu aus den genannten Daten. Die Daten zu einem Spiel bleiben gespeichert, bis du
                         ihre Löschung verlangst oder deinen Account löschst. Die Daten der laufenden
@@ -75,18 +69,17 @@ export function Datenschutz() {
             ),
         },
         {
-            icon: MapIcon,
             title: 'Karten und Kilometer',
             content: (
                 <>
-                    <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mb-2 leading-relaxed">
                         Zu jedem Spiel lassen sich eine Karte mit den Anschriften der angesetzten
                         Unparteiischen und der Spielstätte sowie Kilometer-Vorschläge anzeigen; der
                         Reiter Saison zeigt geschätzte Fahrtkosten und eine Karte der besuchten
                         Spielstätten. Dafür verlassen Daten den Server – das sind die einzigen
                         Stellen, an denen das geschieht:
                     </p>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                    <ul className="list-inside list-disc space-y-1.5">
                         <li>
                             Um aus einer Anschrift einen Punkt auf der Karte zu machen, wird sie an
                             einen Geocoding-Dienst geschickt – voreingestellt ist der öffentliche
@@ -112,7 +105,7 @@ export function Datenschutz() {
                             angezeigten Anschriften liegen.
                         </li>
                     </ul>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-2 leading-relaxed">
                         Wer den Betrieb selbst übernimmt, kann alle drei auf einen eigenen Dienst
                         umstellen; dann verlässt auch dafür nichts mehr den eigenen Server. Wird
                         keine dieser Ansichten geöffnet, wird auch nichts übermittelt.
@@ -121,10 +114,9 @@ export function Datenschutz() {
             ),
         },
         {
-            icon: Shield,
             title: 'Datensicherheit',
             content: (
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="leading-relaxed">
                     Zugangsdaten und deine persönlichen Stammdaten werden verschlüsselt gespeichert,
                     Passwörter nur als Hash. Die Übertragung erfolgt ausschließlich über HTTPS. Deine
                     Daten werden nicht an Dritte weitergegeben und ausschließlich dafür verwendet, dir
@@ -136,10 +128,9 @@ export function Datenschutz() {
             ),
         },
         {
-            icon: null,
             title: 'Deine Rechte',
             content: (
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="leading-relaxed">
                     Du hast jederzeit das Recht auf Auskunft, Berichtigung und Löschung deiner Daten.
                     Eine Selbstbedienungs-Funktion dafür gibt es derzeit nicht – schreib uns eine
                     E-Mail, dann löschen wir dein Konto und alle zugehörigen Daten von Hand,
@@ -155,55 +146,28 @@ export function Datenschutz() {
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
-            {/* Header */}
-            <header className="sticky top-0 z-40 border-b bg-card">
-                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-                    <button className="flex items-center gap-2.5" onClick={() => navigate('/')}>
-                        <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-                            <Receipt className="size-4"/>
-                        </span>
-                        <span className="text-sm font-semibold tracking-tight">Spesenfuchs</span>
-                    </button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate('/')}
-                        className="text-muted-foreground"
-                    >
-                        <ArrowLeft className="size-4"/>
-                        Zurück
-                    </Button>
+            <header className="auf-platz bg-(--platz)">
+                <div className="mx-auto flex h-16 max-w-2xl items-center px-4 sm:px-6">
+                    <Link to="/" aria-label="Spesenfuchs, Startseite" className="flex"><Marke/></Link>
                 </div>
             </header>
 
             {/* Content */}
             <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-                <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+                <h1 className="mb-8 text-3xl font-semibold tracking-tight break-words hyphens-auto sm:text-4xl">
                     Datenschutzerklärung
                 </h1>
 
-                <div className="space-y-3">
-                    {sections.map((section, index) => (
-                        <Card key={index} className="py-5">
-                            <CardContent className="px-5">
-                                <div className="flex items-start gap-3">
-                                    {section.icon && (
-                                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
-                                            <section.icon className="size-4 text-foreground"/>
-                                        </span>
-                                    )}
-                                    <div className="min-w-0">
-                                        <h2 className="mb-1.5 font-medium">{section.title}</h2>
-                                        {section.content}
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                <div className="space-y-4">
+                    {sections.map((section) => (
+                        <section key={section.title} className="flaeche p-5 sm:p-7">
+                            <h2 className="mb-2 text-lg font-semibold tracking-tight">{section.title}</h2>
+                            {section.content}
+                        </section>
                     ))}
                 </div>
 
-                <p className="mt-8 text-center text-sm text-muted-foreground">
-                    Stand: September 2026</p>
+                <p className="mt-6 text-sm text-muted-foreground">Stand: September 2026</p>
             </main>
         </div>
     );

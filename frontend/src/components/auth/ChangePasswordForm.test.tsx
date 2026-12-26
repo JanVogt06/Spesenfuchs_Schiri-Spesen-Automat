@@ -66,7 +66,7 @@ describe('ChangePasswordForm - Server', () => {
             current_password: 'altesPasswort',
             new_password: 'neuesPasswort',
         });
-        expect(await screen.findByText('✓ Passwort erfolgreich geändert!')).toBeInTheDocument();
+        expect(await screen.findByText('Passwort erfolgreich geändert!')).toBeInTheDocument();
         expect(screen.getByLabelText('Aktuelles Passwort')).toHaveValue('');
         expect(screen.getByLabelText('Neues Passwort')).toHaveValue('');
         expect(screen.getByLabelText('Neues Passwort bestätigen')).toHaveValue('');
@@ -141,7 +141,7 @@ describe('ChangePasswordForm - Server', () => {
         await userEvent.type(screen.getByLabelText('Neues Passwort bestätigen'), 'neuesPasswort');
         await userEvent.click(screen.getByRole('button', {name: 'Passwort ändern'}));
 
-        expect(await screen.findByText('✓ Passwort erfolgreich geändert!')).toBeInTheDocument();
+        expect(await screen.findByText('Passwort erfolgreich geändert!')).toBeInTheDocument();
         expect(screen.queryByText(/mindestens 8 Zeichen/)).not.toBeInTheDocument();
     });
 });

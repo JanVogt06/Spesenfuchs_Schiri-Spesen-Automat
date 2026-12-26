@@ -2,7 +2,6 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {apiGet, apiZuruecksetzen, getRouten} from '@/test/apiMock';
 import {
     angeboteneSaisons,
-    formatDatum,
     formatSchnitt,
     getBeobachtungen,
     nachStaffel,
@@ -204,16 +203,6 @@ describe('formatSchnitt', () => {
         [1234.5, '1.234,50'],
     ])('%d -> %s', (wert, text) => {
         expect(formatSchnitt(wert)).toBe(text);
-    });
-});
-
-describe('formatDatum', () => {
-    it('dreht ein ISO-Datum ins deutsche Format', () => {
-        expect(formatDatum('2026-09-20')).toBe('20.09.2026');
-    });
-
-    it.each(['', '20.09.2026', '2026-09'])('laesst %j unveraendert', (wert) => {
-        expect(formatDatum(wert)).toBe(wert);
     });
 });
 

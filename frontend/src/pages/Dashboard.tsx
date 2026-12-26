@@ -1,59 +1,137 @@
 import {useState, useEffect, useCallback, useMemo} from 'react';
-import {useNavigate} from 'react-router-dom';
-import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
-import {Separator} from '@/components/ui/separator';
+import {Link} from 'react-router-dom';
 import {Badge} from '@/components/ui/badge';
+import {Card} from '@/components/ui/card';
+import {Abschnitt, Feld} from '@/components/Abschnitt';
+import {Datumsfeld} from '@/components/Datumsfeld';
+import {KartenZahl} from '@/components/Karten';
+import {Laden, Meldung} from '@/components/Meldung';
+import {Spielfeld} from '@/components/Spielfeld';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {InstallBanner} from '@/components/pwa/InstallHinweis';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
+import {abstandText, zerlegeDatum} from '@/lib/datum';
+import {fehlertext} from '@/lib/fehler';
 import {getAllMatches, type MatchData} from '@/lib/matches';
-import {anstoss, heuteIso} from '@/lib/spieleliste';
-import {getSaisons, getSaison, type SaisonDetails} from '@/lib/saison';
-import {
-    AlertCircle, Loader2, Calendar, Trophy, SquareStack,
-    ArrowRight, MapPin,
-} from 'lucide-react';
+import {anstossText, frueherZuerst, heuteIso, spielTitel} from '@/lib/spieleliste';
+import {getSaisons, getSaison, summeKarten, type SaisonDetails} from '@/lib/saison';
 
-function formatDatum(iso?: string): string {
-    if (!iso) return '';
-    const teile = iso.split('-');
-    return teile.length === 3 ? `${teile[2]}.${teile[1]}.${teile[0]}` : iso;
+/** Class and team type on one line, without the parts DFBnet left empty */
+function klasseText(match: MatchData): string {
+    return [match.spiel_info.spielklasse, match.spiel_info.mannschaftsart].filter(Boolean).join(' · ');
 }
 
-interface KennzahlProps {
-    icon: typeof Calendar;
-    label: string;
-    wert: string;
-    zusatz?: string;
-    className?: string;
-}
+/** The one match that counts right now: when, who against whom, where, in which role */
+function NaechstesSpiel({match, heute}: {match: MatchData; heute: string}) {
+    const info = match.spiel_info;
+    const datum = zerlegeDatum(match._datum);
+    const zeit = anstossText(match);
+    const klasse = klasseText(match);
 
-function Kennzahl({icon: Icon, label, wert, zusatz, className}: KennzahlProps) {
     return (
-        <Card className={`gap-0 py-0 ${className ?? ''}`}>
-            {/* On phones two sit side by side - there the icon shrinks in front
-                of the label so the value gets the full width */}
-            <CardContent className="flex items-start gap-3 p-3 sm:p-4">
-                <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary sm:grid">
-                    <Icon className="size-4"/>
-                </span>
-                <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Icon className="size-3.5 shrink-0 text-primary sm:hidden"/>
-                        <span className="truncate">{label}</span>
-                    </p>
-                    <p className="mt-0.5 truncate text-xl font-semibold tabular-nums">{wert}</p>
-                    {zusatz && <p className="line-clamp-2 text-xs text-muted-foreground">{zusatz}</p>}
-                </div>
-            </CardContent>
-        </Card>
+        <section aria-label="Nächstes Spiel" className="platz auf-platz relative isolate overflow-hidden rounded-lg p-5 sm:p-7">
+            {/* Right half of the pitch, clear of the club names */}
+            <Spielfeld className="pointer-events-none absolute top-1/2 right-0 -z-10 h-[90%] -translate-y-1/2 translate-x-[68%] text-white/20 sm:h-[150%] sm:translate-x-1/2"/>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <p className="text-muted-foreground">
+                    {datum && <time dateTime={match._datum} className="font-medium text-foreground">{datum.lang}</time>}
+                    {zeit && <>, <span className="font-medium text-foreground tabular-nums">{zeit}</span> Uhr</>}
+                </p>
+                <Badge variant="secondary" className="px-2.5 py-1 text-sm">{abstandText(match._datum, heute)}</Badge>
+            </div>
+            <h2 className="mt-4 text-2xl leading-tight font-semibold tracking-tight break-words sm:text-4xl">
+                {info.heim_team && info.gast_team ? (
+                    <>
+                        <span className="block">{info.heim_team}</span>
+                        <span className="sr-only"> gegen </span>
+                        <span className="block">{info.gast_team}</span>
+                    </>
+                ) : 'Turnier'}
+            </h2>
+            <dl className="mt-6 flex flex-col gap-x-12 gap-y-3 border-t pt-5 text-sm sm:flex-row sm:flex-wrap">
+                {match._eigene_rolle && (
+                    <div>
+                        <dt className="text-muted-foreground">Deine Rolle</dt>
+                        <dd className="mt-0.5 font-medium">{match._eigene_rolle}</dd>
+                    </div>
+                )}
+                {klasse && (
+                    <div className="min-w-0">
+                        <dt className="text-muted-foreground">Spielklasse</dt>
+                        <dd className="mt-0.5 font-medium break-words">{klasse}</dd>
+                    </div>
+                )}
+                {match.spielstaette?.name && (
+                    <div className="min-w-0">
+                        <dt className="text-muted-foreground">Spielstätte</dt>
+                        <dd className="mt-0.5 font-medium break-words">{match.spielstaette.name}</dd>
+                    </div>
+                )}
+            </dl>
+        </section>
     );
 }
 
+function WeiteresSpiel({match}: {match: MatchData}) {
+    return (
+        <li className="flex gap-4 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
+            <Datumsfeld iso={match._datum} uhrzeit={anstossText(match)}/>
+            <div className="min-w-0 self-center text-sm">
+                <p className="text-base leading-snug font-semibold break-words">{spielTitel(match, 'Turnier')}</p>
+                <p className="text-muted-foreground">
+                    {[match._eigene_rolle, klasseText(match)].filter(Boolean).join(' · ')}
+                </p>
+                {match.spielstaette?.name && (
+                    <p className="break-words text-muted-foreground">{match.spielstaette.name}</p>
+                )}
+            </div>
+        </li>
+    );
+}
+
+/** Matches and cards of the running season in figures, below it roles and courses */
+function SaisonStand({saison}: {saison: SaisonDetails}) {
+    const {spiele, lehrgaenge} = saison;
+    const gelb = summeKarten(spiele, 'heim_gelb') + summeKarten(spiele, 'gast_gelb');
+    const gelbrot = summeKarten(spiele, 'heim_gelbrot') + summeKarten(spiele, 'gast_gelbrot');
+    const rot = summeKarten(spiele, 'heim_rot') + summeKarten(spiele, 'gast_rot');
+    const schnitt = spiele.length > 0
+        ? ((gelb + gelbrot + rot) / spiele.length)
+            .toLocaleString('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1})
+        : '–';
+
+    return (
+        <>
+            <dl className="mb-3 flex gap-10">
+                <div>
+                    <dd className="text-3xl font-semibold tracking-tight tabular-nums">{spiele.length}</dd>
+                    <dt className="mt-0.5 text-sm text-muted-foreground">{spiele.length === 1 ? 'Spiel' : 'Spiele'}</dt>
+                </div>
+                <div>
+                    <dd className="text-3xl font-semibold tracking-tight tabular-nums">{schnitt}</dd>
+                    <dt className="mt-0.5 text-sm text-muted-foreground">Karten je Spiel</dt>
+                </div>
+            </dl>
+            {gelb + gelbrot + rot > 0 && (
+                <Feld label="Karten" zahl><KartenZahl gelb={gelb} gelbrot={gelbrot} rot={rot}/></Feld>
+            )}
+            {saison.einsaetze
+                .filter((e) => e.geleitet && e.geleitet !== '-')
+                .map((e) => <Feld key={e.rolle} label={e.rolle} zahl>{e.geleitet}</Feld>)}
+            {lehrgaenge && (
+                <>
+                    <Feld label="Lehrabende" zahl>{lehrgaenge.lehrabend || '–'}</Feld>
+                    <Feld label="Leistungsprüfung" zahl>{lehrgaenge.leistungspruefung || '–'}</Feld>
+                </>
+            )}
+        </>
+    );
+}
+
+const mehrLink = 'font-medium text-primary underline-offset-4 hover:underline';
+
 export function DashboardPage() {
-    const navigate = useNavigate();
     const [matches, setMatches] = useState<MatchData[]>([]);
     const [saison, setSaison] = useState<SaisonDetails | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -76,9 +154,7 @@ export function DashboardPage() {
             }
             setLadeFehler('');
         } catch (err: unknown) {
-            const detail = (err as {response?: {data?: {error?: {message?: string}}}})
-                ?.response?.data?.error?.message;
-            setLadeFehler(detail || 'Die Übersicht konnte nicht geladen werden.');
+            setLadeFehler(fehlertext(err, 'Die Übersicht konnte nicht geladen werden.'));
         } finally {
             setIsLoading(false);
         }
@@ -92,205 +168,61 @@ export function DashboardPage() {
 
     const heute = heuteIso();
 
-    const naechste = useMemo(
+    const [naechstes, ...danach] = useMemo(
         () => matches
             .filter((m) => (m._datum || '') >= heute && !m._missing_since)
-            .sort((a, b) => (a._datum || '').localeCompare(b._datum || '')
-                || anstoss(a).localeCompare(anstoss(b)))
-            .slice(0, 3),
+            .sort(frueherZuerst)
+            .slice(0, 4),
         [matches, heute],
     );
-
-    /** Cards per match in the current season, across both teams */
-    const kartenSchnitt = useMemo(() => {
-        const spiele = saison?.spiele ?? [];
-        if (spiele.length === 0) return null;
-
-        const summe = spiele.reduce((gesamt, spiel) => gesamt
-            + (spiel.heim_gelb ?? 0) + (spiel.heim_gelbrot ?? 0) + (spiel.heim_rot ?? 0)
-            + (spiel.gast_gelb ?? 0) + (spiel.gast_gelbrot ?? 0) + (spiel.gast_rot ?? 0), 0);
-
-        return {
-            schnitt: summe / spiele.length,
-            summe,
-            rot: spiele.reduce((g, s) => g + (s.heim_gelbrot ?? 0) + (s.heim_rot ?? 0)
-                + (s.gast_gelbrot ?? 0) + (s.gast_rot ?? 0), 0),
-        };
-    }, [saison]);
 
     const displayError = error || ladeFehler;
 
     return (
         <AppShell
             titel="Übersicht"
-            beschreibung="Die nächsten Ansetzungen und die laufende Saison auf einen Blick."
             actions={<AktualisierenButton run={run} laeuft={isStarting || isRunning} onClick={startGeneration}/>}
         >
             <InstallBanner/>
 
-            {displayError && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 ring-1 ring-destructive/20">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                    <p className="text-sm break-words text-destructive">{displayError}</p>
-                </div>
-            )}
+            {displayError && <Meldung art="fehler" className="mb-6">{displayError}</Meldung>}
 
             {isRunning && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg border bg-muted/30 px-4 py-3">
-                    <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground"/>
-                    <p className="text-sm text-muted-foreground">
-                        {run?.progress?.step || 'Aktualisierung läuft...'} Die Übersicht aktualisiert sich
-                        automatisch, sobald der Abruf fertig ist.
-                    </p>
-                </div>
+                <Meldung art="laeuft" className="mb-6">
+                    {run?.progress?.step || 'Aktualisierung läuft...'} Die Übersicht aktualisiert sich
+                    automatisch, sobald der Abruf fertig ist.
+                </Meldung>
             )}
 
             {isLoading ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="size-5 animate-spin"/>
-                    Lade Übersicht...
-                </div>
+                <Laden>Lade Übersicht...</Laden>
             ) : (
                 <div className="space-y-4">
-                    {/* On phones two side by side, the next match below across the full width */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <Kennzahl
-                            icon={Trophy}
-                            label={saison ? `Spiele in ${saison.saison}` : 'Geleitete Spiele'}
-                            wert={saison ? String(saison.spiele.length) : '–'}
-                            zusatz={saison ? 'laufende Saison' : 'noch kein Abruf'}
-                        />
-                        <Kennzahl
-                            icon={SquareStack}
-                            label="Kartenschnitt"
-                            wert={kartenSchnitt ? kartenSchnitt.schnitt.toLocaleString('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : '–'}
-                            zusatz={kartenSchnitt
-                                ? `${kartenSchnitt.summe} Karten, davon ${kartenSchnitt.rot} Platzverweise`
-                                : 'pro Spiel, laufende Saison'}
-                        />
-                        <Kennzahl
-                            icon={Calendar}
-                            className="col-span-2 sm:col-span-1"
-                            label="Nächstes Spiel"
-                            wert={naechste.length > 0 ? formatDatum(naechste[0]._datum) : '–'}
-                            zusatz={naechste.length > 0
-                                ? naechste[0].spiel_info.spielklasse || 'Ansetzung'
-                                : 'keine offene Ansetzung'}
-                        />
-                    </div>
-
-                    <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-                        <Card className="gap-0 overflow-hidden py-0">
-                            <CardHeader className="flex h-11 flex-row items-center justify-between gap-2 px-4 py-0 sm:px-6">
-                                <div className="flex items-center gap-2">
-                                    <Calendar className="size-4 text-muted-foreground"/>
-                                    <CardTitle className="text-sm">Nächste Ansetzungen</CardTitle>
-                                </div>
-                                <Button variant="ghost" size="sm" onClick={() => navigate('/spiele')}>
-                                    Alle Spiele
-                                    <ArrowRight className="size-3.5"/>
-                                </Button>
-                            </CardHeader>
-                            <Separator/>
-                            <CardContent className="p-4 sm:p-6">
-                                {naechste.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Zurzeit steht keine kommende Ansetzung in deinem DFBnet-Konto.
-                                    </p>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {naechste.map((match) => {
-                                            const info = match.spiel_info;
-                                            const eigene = match.schiedsrichter?.find(
-                                                (person) => person.rolle && person.name,
-                                            );
-                                            return (
-                                                <div
-                                                    key={match._id}
-                                                    className="rounded-lg border border-dashed p-3 text-sm"
-                                                >
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <p className="min-w-0 font-medium break-words">
-                                                            {info.heim_team && info.gast_team
-                                                                ? `${info.heim_team} – ${info.gast_team}`
-                                                                : 'Turnier'}
-                                                        </p>
-                                                        <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-                                                            {formatDatum(match._datum)}
-                                                        </span>
-                                                    </div>
-                                                    <p className="mt-0.5 text-xs text-muted-foreground">
-                                                        {[info.spielklasse, info.mannschaftsart].filter(Boolean).join(' · ')}
-                                                    </p>
-                                                    {match.spielstaette?.name && (
-                                                        <p className="mt-1 flex items-center gap-1.5 text-xs break-words text-muted-foreground">
-                                                            <MapPin className="size-3 shrink-0"/>
-                                                            {match.spielstaette.name}
-                                                        </p>
-                                                    )}
-                                                    {eigene?.rolle && (
-                                                        <Badge variant="secondary" className="mt-2 font-normal">
-                                                            {eigene.rolle}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </CardContent>
+                    {naechstes ? (
+                        <NaechstesSpiel match={naechstes} heute={heute}/>
+                    ) : (
+                        <Card className="px-5 py-6">
+                            <p>Zurzeit steht keine kommende Ansetzung in deinem DFBnet-Konto.</p>
                         </Card>
+                    )}
 
-                        <Card className="gap-0 overflow-hidden py-0">
-                            <CardHeader className="flex h-11 flex-row items-center justify-between gap-2 px-4 py-0 sm:px-6">
-                                <div className="flex items-center gap-2">
-                                    <Trophy className="size-4 text-muted-foreground"/>
-                                    <CardTitle className="text-sm">
-                                        {saison ? `Saison ${saison.saison}` : 'Saison'}
-                                    </CardTitle>
-                                </div>
-                                <Button variant="ghost" size="sm" onClick={() => navigate('/saison')}>
-                                    Details
-                                    <ArrowRight className="size-3.5"/>
-                                </Button>
-                            </CardHeader>
-                            <Separator/>
-                            <CardContent className="p-4 sm:p-6">
-                                {!saison ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Noch keine Saisondaten abgerufen.
-                                    </p>
-                                ) : (
-                                    <div className="space-y-1.5 text-sm">
-                                        {saison.einsaetze
-                                            .filter((e) => e.geleitet && e.geleitet !== '-')
-                                            .map((eintrag) => (
-                                                <div key={eintrag.rolle} className="grid grid-cols-[1fr_auto] gap-2">
-                                                    <span className="text-muted-foreground">{eintrag.rolle}</span>
-                                                    <span className="font-mono">{eintrag.geleitet}</span>
-                                                </div>
-                                            ))}
-                                        {saison.lehrgaenge && (
-                                            <>
-                                                <Separator className="my-2"/>
-                                                <div className="grid grid-cols-[1fr_auto] gap-2">
-                                                    <span className="text-muted-foreground">Lehrabende</span>
-                                                    <span className="font-mono">
-                                                        {saison.lehrgaenge.lehrabend || '–'}
-                                                    </span>
-                                                </div>
-                                                <div className="grid grid-cols-[1fr_auto] gap-2">
-                                                    <span className="text-muted-foreground">Leistungsprüfung</span>
-                                                    <span className="font-mono">
-                                                        {saison.lehrgaenge.leistungspruefung || '–'}
-                                                    </span>
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                    <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+                        <Abschnitt titel="Danach" rechts={<Link to="/spiele" className={mehrLink}>Alle Spiele</Link>}>
+                            {danach.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">Keine weitere Ansetzung.</p>
+                            ) : (
+                                <ul>{danach.map((match) => <WeiteresSpiel key={match._id} match={match}/>)}</ul>
+                            )}
+                        </Abschnitt>
+
+                        <Abschnitt
+                            titel={saison ? `Saison ${saison.saison}` : 'Saison'}
+                            rechts={<Link to="/saison" className={mehrLink}>Details</Link>}
+                        >
+                            {saison ? <SaisonStand saison={saison}/> : (
+                                <p className="text-sm text-muted-foreground">Noch keine Saisondaten abgerufen.</p>
+                            )}
+                        </Abschnitt>
                     </div>
                 </div>
             )}

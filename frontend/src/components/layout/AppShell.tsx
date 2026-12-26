@@ -1,13 +1,14 @@
-import {useState, useEffect, useLayoutEffect, type ReactNode} from 'react';
+import {useState, useEffect, useLayoutEffect, type CSSProperties, type ReactNode} from 'react';
 import {useNavigate, useLocation, Link} from 'react-router-dom';
 import {Button} from '@/components/ui/button';
 import {logout} from '@/lib/auth';
 import {
-    Receipt, Settings, LogOut, LayoutDashboard, IdCard, Trophy, CalendarDays, ChartColumn, Table2, Bug, Ellipsis, ClipboardCheck,
+    Settings, LogOut, LayoutDashboard, IdCard, Trophy, CalendarDays, ChartColumn, Table2, Bug, Ellipsis, ClipboardCheck,
 } from 'lucide-react';
 import {cn} from '@/lib/utils';
 import {useDfbLoginStatus} from '@/hooks/useDfbLoginStatus';
 import {DfbLoginHinweis} from '@/components/layout/DfbLoginHinweis';
+import {Marke} from '@/components/Marke';
 
 interface AppShellProps {
     children: ReactNode;
@@ -43,6 +44,16 @@ const mehrItems: NavItem[] = [
     {label: 'Einstellungen', path: '/settings', icon: Settings},
     {label: 'Fehler melden', path: '/fehler-melden', icon: Bug},
 ];
+
+// Tabs in the header
+const reiterClass = 'inline-flex h-9 cursor-pointer items-center rounded-md px-3 text-sm font-medium transition-colors';
+const reiterAktiv = 'bg-secondary text-foreground';
+const reiterInaktiv = 'text-muted-foreground hover:text-foreground';
+
+// The same on phones, where the tabs hang at the bottom
+const leisteClass = 'flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium';
+const leisteAktiv = 'text-primary';
+const leisteInaktiv = 'text-muted-foreground';
 
 /** Red dot on a tab that needs attention */
 function Warnpunkt({className}: {className?: string}) {
@@ -88,6 +99,8 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
     const navigate = useNavigate();
     const location = useLocation();
     const [mehrOffen, setMehrOffen] = useState(false);
+    // Where the desktop menu opens: under the tab it belongs to
+    const [mehrLinks, setMehrLinks] = useState(0);
     const dfbAbgelehntSeit = useDfbLoginStatus();
     useSichereRaender();
     useDokumentTitel(titel);
@@ -113,72 +126,59 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
         : location.pathname;
     const hauptIndex = hauptItems.findIndex((item) => item.path === aktiverPfad);
     const aufMehrSeite = hauptIndex === -1;
-    const markierung = mehrOffen || aufMehrSeite ? hauptItems.length : hauptIndex;
-    const tabs = hauptItems.length + 1;
+    const mehrMarkiert = mehrOffen || aufMehrSeite;
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <header className="app-rahmen sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-card">
-                <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
-                    <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-                        <Receipt className="size-4"/>
-                    </span>
-                    <span className="text-sm font-semibold tracking-tight whitespace-nowrap sm:text-base">
-                        Spesenfuchs
-                    </span>
+            <header className="auf-platz app-rahmen bg-(--platz) sticky top-0 z-40 flex h-14 items-center gap-3 lg:h-16">
+                <Link to="/dashboard" className="flex shrink-0 items-center">
+                    <Marke/>
                 </Link>
 
-                <nav aria-label="Hauptreiter" className="ml-4 hidden items-center gap-1 lg:flex">
+                <nav aria-label="Hauptreiter" className="ml-6 hidden items-center gap-1 lg:flex">
                     {hauptItems.map((item, index) => {
                         const isActive = index === hauptIndex;
                         return (
-                            <Button
+                            <button
                                 key={item.path}
-                                variant="ghost"
-                                size="sm"
+                                type="button"
                                 onClick={() => gehZu(item.path)}
                                 aria-current={isActive ? 'page' : undefined}
-                                className={cn(
-                                    'text-muted-foreground',
-                                    isActive && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
-                                )}
+                                className={cn(reiterClass, isActive ? reiterAktiv : reiterInaktiv)}
                             >
-                                <item.icon className="size-4"/>
                                 {item.label}
-                            </Button>
+                            </button>
                         );
                     })}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setMehrLinks(e.currentTarget.getBoundingClientRect().left);
+                            setMehrOffen((offen) => !offen);
+                        }}
+                        aria-expanded={mehrOffen}
+                        aria-controls="mehr-menue"
+                        className={cn(reiterClass, mehrMarkiert ? reiterAktiv : reiterInaktiv)}
+                    >
+                        <span className="relative">
+                            Mehr
+                            {dfbAbgelehntSeit && <Warnpunkt className="-top-0.5 -right-2.5"/>}
+                        </span>
+                    </button>
                 </nav>
 
                 <div className="ml-auto flex items-center gap-2">
                     {actions}
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setMehrOffen((offen) => !offen)}
-                        aria-expanded={mehrOffen}
-                        aria-controls="mehr-menue"
-                        className={cn(
-                            'hidden text-muted-foreground lg:inline-flex',
-                            (mehrOffen || aufMehrSeite) && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
-                        )}
-                    >
-                        <span className="relative">
-                            <Ellipsis className="size-4"/>
-                            {dfbAbgelehntSeit && <Warnpunkt className="-top-1 -right-1"/>}
-                        </span>
-                        Mehr
-                    </Button>
                 </div>
             </header>
 
-            <main className="app-rahmen app-unten mx-auto w-full max-w-[96rem] flex-1 pt-6 sm:pt-8">
+            <main className="app-rahmen app-unten w-full flex-1 pt-6 sm:pt-8">
                 {dfbAbgelehntSeit && <DfbLoginHinweis abgelehntSeit={dfbAbgelehntSeit}/>}
                 {titel && (
                     <div className="mb-6">
-                        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{titel}</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titel}</h1>
                         {beschreibung && (
-                            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{beschreibung}</p>
+                            <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">{beschreibung}</p>
                         )}
                     </div>
                 )}
@@ -186,12 +186,12 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
             </main>
 
             {/* "Mehr" opens above the tab bar on phones, on desktop
-                below the button on the right of the header */}
+                below the header, under the tab it belongs to */}
             {mehrOffen && (
                 <div className="fixed inset-0 z-40">
                     <button
                         type="button"
-                        className="absolute inset-0 bg-black/30 animate-in fade-in duration-200 lg:bg-transparent"
+                        className="absolute inset-0 bg-black/40 animate-in fade-in duration-200 lg:bg-transparent"
                         onClick={() => setMehrOffen(false)}
                         aria-label="Menü schließen"
                         tabIndex={-1}
@@ -199,9 +199,10 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                     <nav
                         id="mehr-menue"
                         aria-label="Weitere Seiten"
-                        className="app-rahmen absolute inset-x-0 bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom)))] animate-in fade-in slide-in-from-bottom-4 duration-200 lg:top-15 lg:bottom-auto lg:left-auto lg:slide-in-from-top-2"
+                        className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:top-15 lg:bottom-auto lg:left-(--mehr-links) lg:right-auto"
+                        style={{'--mehr-links': `${mehrLinks}px`} as CSSProperties}
                     >
-                        <div className="mx-auto max-w-md rounded-2xl border bg-card p-2 shadow-xl lg:mx-0 lg:w-60 lg:rounded-xl lg:p-1.5">
+                        <div className="rounded-t-lg border-t bg-popover p-2 lg:w-60 lg:rounded-lg lg:border lg:p-1.5 lg:shadow-lg">
                             {mehrItems.map((item) => {
                                 const isActive = location.pathname === item.path;
                                 return (
@@ -211,8 +212,8 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                                         onClick={() => gehZu(item.path)}
                                         aria-current={isActive ? 'page' : undefined}
                                         className={cn(
-                                            'h-11 w-full justify-start text-muted-foreground lg:h-9',
-                                            isActive && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
+                                            'h-11 w-full justify-start text-foreground lg:h-9',
+                                            isActive && 'bg-secondary text-primary hover:text-primary'
                                         )}
                                     >
                                         <span className="relative">
@@ -229,7 +230,7 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                             <Button
                                 variant="ghost"
                                 onClick={logout}
-                                className="h-11 w-full justify-start text-muted-foreground lg:h-9"
+                                className="h-11 w-full justify-start text-foreground lg:h-9"
                             >
                                 <LogOut className="size-4"/>
                                 Abmelden
@@ -239,20 +240,12 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                 </div>
             )}
 
-            {/* Tab bar on phones, floating above the content like on iOS */}
+            {/* Tab bar on phones, flush with the edge of the screen */}
             <nav
                 aria-label="Hauptnavigation"
-                className="app-rahmen pointer-events-none fixed inset-x-0 bottom-0 z-50 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+                className="fixed inset-x-0 bottom-0 z-50 border-t bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
             >
-                <div className="pointer-events-auto relative mx-auto flex max-w-md rounded-full border bg-card/85 p-1 shadow-lg backdrop-blur-xl">
-                    <span
-                        aria-hidden="true"
-                        className="absolute inset-y-1 left-1 rounded-full bg-primary/12 transition-transform duration-300 ease-out motion-reduce:transition-none"
-                        style={{
-                            width: `calc((100% - 0.5rem) / ${tabs})`,
-                            transform: `translateX(${markierung * 100}%)`,
-                        }}
-                    />
+                <div className="mx-auto flex max-w-xl">
                     {hauptItems.map((item, index) => {
                         const isActive = !mehrOffen && index === hauptIndex;
                         return (
@@ -261,10 +254,7 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                                 type="button"
                                 onClick={() => gehZu(item.path)}
                                 aria-current={index === hauptIndex ? 'page' : undefined}
-                                className={cn(
-                                    'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium transition-colors',
-                                    isActive ? 'text-primary' : 'text-muted-foreground'
-                                )}
+                                className={cn(leisteClass, isActive ? leisteAktiv : leisteInaktiv)}
                             >
                                 <item.icon className="size-5"/>
                                 {item.kurz ?? item.label}
@@ -276,10 +266,7 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                         onClick={() => setMehrOffen((offen) => !offen)}
                         aria-expanded={mehrOffen}
                         aria-controls="mehr-menue"
-                        className={cn(
-                            'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium transition-colors',
-                            mehrOffen || aufMehrSeite ? 'text-primary' : 'text-muted-foreground'
-                        )}
+                        className={cn(leisteClass, mehrMarkiert ? leisteAktiv : leisteInaktiv)}
                     >
                         <span className="relative">
                             <Ellipsis className="size-5"/>

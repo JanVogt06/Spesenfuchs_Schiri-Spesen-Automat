@@ -5,7 +5,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from '@/components/ui/card';
 import {register} from '@/lib/auth';
-import {AlertCircle} from 'lucide-react';
+import {Meldung} from '@/components/Meldung';
 
 export function RegisterForm() {
     const [email, setEmail] = useState('');
@@ -45,9 +45,9 @@ export function RegisterForm() {
     };
 
     return (
-        <Card className="w-full max-w-md mx-4 sm:mx-0">
+        <Card className="w-full">
             <CardHeader className="px-4 sm:px-6">
-                <CardTitle className="text-lg sm:text-xl">Registrieren</CardTitle>
+                <CardTitle className="text-4xl font-semibold">Registrieren</CardTitle>
                 <CardDescription className="text-sm">
                     Erstelle einen neuen Spesenfuchs-Account
                 </CardDescription>
@@ -55,7 +55,7 @@ export function RegisterForm() {
             <CardContent className="px-4 sm:px-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm sm:text-base">E-Mail</Label>
+                        <Label htmlFor="email">E-Mail</Label>
                         <Input
                             id="email"
                             type="email"
@@ -63,13 +63,12 @@ export function RegisterForm() {
                             onChange={(e) => setEmail(e.target.value)}
                             required
                             placeholder="deine@email.de"
-                            className="text-sm sm:text-base"
                             autoComplete="email"
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="password" className="text-sm sm:text-base">Passwort</Label>
+                        <Label htmlFor="password">Passwort</Label>
                         <Input
                             id="password"
                             type="password"
@@ -77,7 +76,6 @@ export function RegisterForm() {
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             placeholder="Mindestens 8 Zeichen"
-                            className="text-sm sm:text-base"
                             autoComplete="new-password"
                         />
                         <p className="text-xs text-muted-foreground">
@@ -86,7 +84,7 @@ export function RegisterForm() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="confirmPassword" className="text-sm sm:text-base">Passwort bestätigen</Label>
+                        <Label htmlFor="confirmPassword">Passwort bestätigen</Label>
                         <Input
                             id="confirmPassword"
                             type="password"
@@ -94,25 +92,17 @@ export function RegisterForm() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             required
                             placeholder="Passwort wiederholen"
-                            className="text-sm sm:text-base"
                             autoComplete="new-password"
                         />
                     </div>
 
                     {error && (
-                        <div className="rounded-lg bg-destructive/10 px-3 py-2 ring-1 ring-destructive/20">
-                            <div className="flex items-start gap-2">
-                                <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5"/>
-                                <p className="text-sm text-destructive break-words">
-                                    {error}
-                                </p>
-                            </div>
-                        </div>
+                        <Meldung art="fehler">{error}</Meldung>
                     )}
 
                     <Button
                         type="submit"
-                        className="w-full text-sm sm:text-base"
+                        className="w-full "
                         disabled={isLoading}
                     >
                         {isLoading ? 'Registrieren...' : 'Registrieren'}

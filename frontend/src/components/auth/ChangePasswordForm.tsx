@@ -3,8 +3,9 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {Meldung} from '@/components/Meldung';
 import {api} from '@/lib/api';
-import {Lock, Eye, EyeOff} from 'lucide-react';
+import {Eye, EyeOff} from 'lucide-react';
 
 export function ChangePasswordForm() {
     const [currentPassword, setCurrentPassword] = useState('');
@@ -78,21 +79,20 @@ export function ChangePasswordForm() {
     };
 
     return (
-        <Card className="w-full">
-            <CardHeader className="px-4 sm:px-6">
-                <CardTitle className="text-base sm:text-lg flex items-center gap-2">
-                    <Lock className="size-4"/>
+        <Card className="w-full gap-4 py-4 sm:py-5">
+            <CardHeader className="px-4 sm:px-5">
+                <CardTitle>
                     Passwort ändern
                 </CardTitle>
                 <CardDescription className="text-sm">
                     Ändere dein Anmelde-Passwort für die App
                 </CardDescription>
             </CardHeader>
-            <CardContent className="px-4 sm:px-6">
+            <CardContent className="px-4 sm:px-5">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Current password */}
                     <div className="space-y-2">
-                        <Label htmlFor="currentPassword" className="text-sm sm:text-base">
+                        <Label htmlFor="currentPassword">
                             Aktuelles Passwort
                         </Label>
                         <div className="relative">
@@ -103,7 +103,7 @@ export function ChangePasswordForm() {
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 required
                                 placeholder="••••••••"
-                                className="text-sm sm:text-base pr-10"
+                                className="pr-10"
                             />
                             <button
                                 type="button"
@@ -123,7 +123,7 @@ export function ChangePasswordForm() {
 
                     {/* New password */}
                     <div className="space-y-2">
-                        <Label htmlFor="newPassword" className="text-sm sm:text-base">
+                        <Label htmlFor="newPassword">
                             Neues Passwort
                         </Label>
                         <div className="relative">
@@ -134,7 +134,7 @@ export function ChangePasswordForm() {
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 required
                                 placeholder="Mindestens 8 Zeichen"
-                                className="text-sm sm:text-base pr-10"
+                                className="pr-10"
                             />
                             <button
                                 type="button"
@@ -154,7 +154,7 @@ export function ChangePasswordForm() {
 
                     {/* Confirm password */}
                     <div className="space-y-2">
-                        <Label htmlFor="confirmPassword" className="text-sm sm:text-base">
+                        <Label htmlFor="confirmPassword">
                             Neues Passwort bestätigen
                         </Label>
                         <Input
@@ -164,25 +164,20 @@ export function ChangePasswordForm() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             required
                             placeholder="••••••••"
-                            className="text-sm sm:text-base"
                         />
                     </div>
 
                     {/* Error display */}
                     {error && (
-                        <div className="rounded-lg bg-destructive/10 px-3 py-2 ring-1 ring-destructive/20">
-                            <p className="text-sm break-words text-destructive">{error}</p>
-                        </div>
+                        <Meldung art="fehler">{error}</Meldung>
                     )}
 
                     {/* Success display */}
                     {success && (
-                        <div className="rounded-lg bg-success/10 px-3 py-2 ring-1 ring-success/20">
-                            <p className="text-sm break-words text-success">✓ {success}</p>
-                        </div>
+                        <Meldung art="erfolg">{success}</Meldung>
                     )}
 
-                    <Button type="submit" className="w-full text-sm sm:text-base" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                         {isLoading ? 'Wird geändert...' : 'Passwort ändern'}
                     </Button>
                 </form>

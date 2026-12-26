@@ -5,7 +5,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from '@/components/ui/card';
 import {login} from '@/lib/auth';
-import {AlertCircle} from 'lucide-react';
+import {Meldung} from '@/components/Meldung';
 
 export function LoginForm() {
     const [email, setEmail] = useState('');
@@ -39,9 +39,9 @@ export function LoginForm() {
     };
 
     return (
-        <Card className="w-full max-w-md mx-4 sm:mx-0">
+        <Card className="w-full">
             <CardHeader className="px-4 sm:px-6">
-                <CardTitle className="text-lg sm:text-xl">Anmelden</CardTitle>
+                <CardTitle className="text-4xl font-semibold">Anmelden</CardTitle>
                 <CardDescription className="text-sm">
                     Melde dich mit deinem Spesenfuchs-Account an
                 </CardDescription>
@@ -49,7 +49,7 @@ export function LoginForm() {
             <CardContent className="px-4 sm:px-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm sm:text-base">E-Mail</Label>
+                        <Label htmlFor="email">E-Mail</Label>
                         <Input
                             id="email"
                             type="email"
@@ -57,13 +57,12 @@ export function LoginForm() {
                             onChange={(e) => setEmail(e.target.value)}
                             required
                             placeholder="deine@email.de"
-                            className="text-sm sm:text-base"
                             autoComplete="email"
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="password" className="text-sm sm:text-base">Passwort</Label>
+                        <Label htmlFor="password">Passwort</Label>
                         <Input
                             id="password"
                             type="password"
@@ -71,25 +70,17 @@ export function LoginForm() {
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             placeholder="••••••••"
-                            className="text-sm sm:text-base"
                             autoComplete="current-password"
                         />
                     </div>
 
                     {error && (
-                        <div className="rounded-lg bg-destructive/10 px-3 py-2 ring-1 ring-destructive/20">
-                            <div className="flex items-start gap-2">
-                                <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                                <p className="text-sm break-words text-destructive">
-                                    {error}
-                                </p>
-                            </div>
-                        </div>
+                        <Meldung art="fehler">{error}</Meldung>
                     )}
 
                     <Button
                         type="submit"
-                        className="w-full text-sm sm:text-base"
+                        className="w-full "
                         disabled={isLoading}
                     >
                         {isLoading ? 'Anmelden...' : 'Anmelden'}

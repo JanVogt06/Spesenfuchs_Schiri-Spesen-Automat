@@ -1,13 +1,12 @@
 import {useCallback, useState} from 'react';
-import {Button} from '@/components/ui/button';
+import {Meldung} from '@/components/Meldung';
+import {Auswahl} from '@/components/Auswahl';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {SpesenStatistik} from '@/components/statistik/SpesenStatistik';
 import {SpielstaettenKarte} from '@/components/statistik/SpielstaettenKarte';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import type {Statistik} from '@/lib/statistik';
-import {AlertCircle} from 'lucide-react';
-import {cn} from '@/lib/utils';
 
 /**
  * Own expenses and travel costs per season, and the map of every venue the
@@ -36,31 +35,17 @@ export function StatistikPage() {
             actions={<AktualisierenButton run={run} laeuft={isStarting || isRunning} onClick={startGeneration}/>}
         >
             {error && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 ring-1 ring-destructive/20">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                    <p className="text-sm break-words text-destructive">{error}</p>
-                </div>
+                <Meldung art="fehler" className="mb-6">{error}</Meldung>
             )}
 
             <div className="space-y-4">
                 {saisons.length > 1 && (
-                    <div role="group" aria-label="Saison" className="flex flex-wrap gap-1.5">
-                        {saisons.map((saison) => (
-                            <Button
-                                key={saison}
-                                variant="ghost"
-                                size="sm"
-                                aria-pressed={angezeigt === saison}
-                                onClick={() => setGewaehlt(saison)}
-                                className={cn(
-                                    'text-muted-foreground',
-                                    angezeigt === saison && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
-                                )}
-                            >
-                                {saison}
-                            </Button>
-                        ))}
-                    </div>
+                    <Auswahl
+                        label="Saison"
+                        eintraege={saisons.map((s) => ({wert: s, label: s}))}
+                        gewaehlt={angezeigt}
+                        onWaehlen={setGewaehlt}
+                    />
                 )}
 
                 <SpesenStatistik key={`${gewaehlt ?? 'neueste'}#${stand}`} saison={gewaehlt} onGeladen={geladen}/>

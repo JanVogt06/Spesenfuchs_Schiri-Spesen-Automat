@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {Abschnitt} from '@/components/Abschnitt';
 import {useInstallation} from '@/lib/pwa';
-import {Smartphone, Share, SquarePlus, Download, X, CheckCircle2} from 'lucide-react';
+import {Share, SquarePlus, Download, X, CheckCircle2} from 'lucide-react';
 
 const AUSGEBLENDET_KEY = 'installHinweisAusgeblendet';
 
@@ -66,36 +66,26 @@ export function InstallCard() {
     const {installiert, kannInstallieren, ios} = useInstallation();
 
     return (
-        <Card className="w-full">
-            <CardHeader className="px-4 sm:px-6">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Smartphone className="size-4"/>
-                    Als App installieren
-                </CardTitle>
-                <CardDescription className="text-sm">
-                    Spesenfuchs mit eigenem Symbol auf dem Homescreen, ohne Browserleiste
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="px-4 sm:px-6">
-                {installiert ? (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="size-4 shrink-0 text-primary"/>
-                        Spesenfuchs ist auf diesem Gerät installiert.
-                    </p>
-                ) : kannInstallieren || ios ? (
-                    <InstallKnopf/>
-                ) : (
-                    <p className="text-sm text-muted-foreground">
-                        Dein Browser bietet die Installation gerade nicht an. In Chrome und Edge findest du
-                        sie im Browsermenü oder als Symbol in der Adressleiste, auf dem iPhone in Safari
-                        über „Teilen“.
-                    </p>
-                )}
-                <p className="mt-4 text-xs text-muted-foreground">
-                    Updates kommen automatisch, du musst nichts nachinstallieren.
+        <Abschnitt titel="Als App installieren">
+            <p className="mb-4 text-sm">Spesenfuchs mit eigenem Symbol auf dem Homescreen, ohne Browserleiste.</p>
+            {installiert ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="size-4 shrink-0 text-primary"/>
+                    Spesenfuchs ist auf diesem Gerät installiert.
                 </p>
-            </CardContent>
-        </Card>
+            ) : kannInstallieren || ios ? (
+                <InstallKnopf/>
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    Dein Browser bietet die Installation gerade nicht an. In Chrome und Edge findest du
+                    sie im Browsermenü oder als Symbol in der Adressleiste, auf dem iPhone in Safari
+                    über „Teilen“.
+                </p>
+            )}
+            <p className="mt-4 text-sm text-muted-foreground">
+                Updates kommen automatisch, du musst nichts nachinstallieren.
+            </p>
+        </Abschnitt>
     );
 }
 
@@ -129,8 +119,7 @@ export function InstallBanner() {
     };
 
     return (
-        <div className="mb-6 flex items-start gap-3 rounded-lg border bg-primary/5 px-4 py-3">
-            <Smartphone className="mt-0.5 size-4 shrink-0 text-primary"/>
+        <div className="mb-6 flex items-start gap-3 flaeche px-4 py-3">
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Spesenfuchs als App</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">

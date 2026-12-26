@@ -9,7 +9,7 @@ import {DFBCredentialsForm} from './DFBCredentialsForm';
 vi.mock('@/lib/api', async () => (await import('@/test/apiMock')).apiModul);
 
 const ROT = 'DFBnet lehnt die gespeicherten Zugangsdaten ab. Trag hier dein aktuelles DFBnet-Passwort ein.';
-const GRUEN = '✓ DFB-Credentials sind gespeichert';
+const GRUEN = 'DFB-Credentials sind gespeichert';
 
 function status(hasCredentials: boolean, abgelehntSeit: string | null = null) {
     getRouten({'/api/auth/dfb-credentials/status': {has_credentials: hasCredentials, abgelehnt_seit: abgelehntSeit}});

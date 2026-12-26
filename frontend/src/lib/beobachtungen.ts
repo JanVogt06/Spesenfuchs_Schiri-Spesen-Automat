@@ -136,9 +136,3 @@ const ZWEI_STELLEN = new Intl.NumberFormat('de-DE', {minimumFractionDigits: 2, m
 export function formatSchnitt(wert: number): string {
     return ZWEI_STELLEN.format(wert);
 }
-
-/** "2026-09-20" -> "20.09.2026" */
-export function formatDatum(iso: string): string {
-    const teile = (iso || '').split('-');
-    return teile.length === 3 ? `${teile[2]}.${teile[1]}.${teile[0]}` : iso;
-}

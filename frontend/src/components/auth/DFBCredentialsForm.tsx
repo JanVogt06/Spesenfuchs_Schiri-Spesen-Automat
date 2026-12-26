@@ -1,10 +1,10 @@
 import {useState, useEffect, useRef} from 'react';
 import {useLocation} from 'react-router-dom';
-import {AlertCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {Meldung} from '@/components/Meldung';
 import {api} from '@/lib/api';
 import {meldeDfbStatusGeaendert} from '@/lib/auth';
 import {cn} from '@/lib/utils';
@@ -75,36 +75,29 @@ export function DFBCredentialsForm() {
         <Card
             id={DFB_ZUGANG_ANKER}
             ref={karteRef}
-            className={cn('w-full scroll-mt-24', abgelehnt && 'ring-2 ring-destructive')}
+            className={cn('w-full scroll-mt-24 gap-4 py-4 sm:py-5', abgelehnt && 'ring-2 ring-destructive')}
         >
-            <CardHeader className="px-4 sm:px-6">
-                <CardTitle className="text-base sm:text-lg">DFB-Zugangsdaten</CardTitle>
+            <CardHeader className="px-4 sm:px-5">
+                <CardTitle>DFB-Zugangsdaten</CardTitle>
                 <CardDescription className="text-sm">
                     Speichere deine DFBnet-Zugangsdaten für den automatischen Abruf
                 </CardDescription>
             </CardHeader>
-            <CardContent className="px-4 sm:px-6">
+            <CardContent className="px-4 sm:px-5">
                 {hasCredentials && abgelehnt && (
-                    <div className="mb-4 flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 ring-1 ring-destructive/20">
-                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                        <p className="text-sm text-destructive">
+                    <Meldung art="fehler" className="mb-4">
                             DFBnet lehnt die gespeicherten Zugangsdaten ab. Trag hier dein aktuelles
                             DFBnet-Passwort ein.
-                        </p>
-                    </div>
+                        </Meldung>
                 )}
 
                 {hasCredentials && !abgelehnt && (
-                    <div className="mb-4 rounded-lg bg-success/10 px-3 py-2 ring-1 ring-success/20">
-                        <p className="text-sm text-success">
-                            ✓ DFB-Credentials sind gespeichert
-                        </p>
-                    </div>
+                    <Meldung art="erfolg" className="mb-4">DFB-Credentials sind gespeichert</Meldung>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="dfbUsername" className="text-sm sm:text-base">DFB-Benutzername</Label>
+                        <Label htmlFor="dfbUsername">DFB-Benutzername</Label>
                         <Input
                             id="dfbUsername"
                             type="text"
@@ -112,12 +105,11 @@ export function DFBCredentialsForm() {
                             onChange={(e) => setDfbUsername(e.target.value)}
                             required
                             placeholder="Dein DFBnet-Benutzername"
-                            className="text-sm sm:text-base"
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="dfbPassword" className="text-sm sm:text-base">DFB-Passwort</Label>
+                        <Label htmlFor="dfbPassword">DFB-Passwort</Label>
                         <Input
                             id="dfbPassword"
                             type="password"
@@ -125,7 +117,6 @@ export function DFBCredentialsForm() {
                             onChange={(e) => setDfbPassword(e.target.value)}
                             required
                             placeholder="••••••••"
-                            className="text-sm sm:text-base"
                         />
                     </div>
 
@@ -141,7 +132,7 @@ export function DFBCredentialsForm() {
                         </div>
                     )}
 
-                    <Button type="submit" className="w-full text-sm sm:text-base" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                         {isLoading ? 'Speichern...' : hasCredentials ? 'Aktualisieren' : 'Speichern'}
                     </Button>
 

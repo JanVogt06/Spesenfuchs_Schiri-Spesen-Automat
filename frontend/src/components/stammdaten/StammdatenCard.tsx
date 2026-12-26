@@ -1,6 +1,4 @@
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
-import {Separator} from '@/components/ui/separator';
-import {BadgeCheck, Contact, ClipboardList, Award} from 'lucide-react';
+import {Abschnitt, Feld} from '@/components/Abschnitt';
 import type {Stammdaten} from '@/lib/stammdaten';
 
 interface StammdatenCardProps {
@@ -44,25 +42,21 @@ const FELD_NAMEN: Record<string, string> = {
  * The keys are deliberately spelled out: they determine order
  * and grouping, which cannot be read from an object.
  */
-const ABSCHNITTE: {titel: string; icon: typeof Contact; felder: string[]}[] = [
+const ABSCHNITTE: {titel: string; felder: string[]}[] = [
     {
         titel: 'Persönliche Daten',
-        icon: Contact,
         felder: ['name_vorname', 'geburtsdatum', 'strasse', 'plz_ort'],
     },
     {
         titel: 'Kontakt',
-        icon: Contact,
         felder: ['email', 'telefon_mobil', 'telefon_privat', 'telefon_geschaeftlich'],
     },
     {
         titel: 'Ausweis',
-        icon: BadgeCheck,
         felder: ['ausweisnummer', 'ausweisgueltigkeit', 'foto_status', 'foto_gueltigkeit'],
     },
     {
         titel: 'Meldedaten',
-        icon: ClipboardList,
         felder: [
             'sr_gebiet', 'verein', 'schiedsrichter_seit', 'status',
             'zusatzausbildungen', 'fehlmonate', 'patensystem_am',
@@ -71,16 +65,12 @@ const ABSCHNITTE: {titel: string; icon: typeof Contact; felder: string[]}[] = [
     },
     {
         titel: 'Qualifikations-Maximum',
-        icon: Award,
         felder: ['qmax_sr', 'qmax_sra1', 'qmax_sra2', 'qmax_beobachter'],
     },
 ];
 
 /** Columns of the table that are not master data */
 const METAFELDER = ['user_id', 'first_seen_at', 'scraped_at', 'fussball_de_hinweis'];
-
-const sectionHeaderClass = 'flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase';
-const fieldRowClass = 'grid grid-cols-[130px_1fr] gap-2 sm:grid-cols-[210px_1fr]';
 
 function formatFieldName(key: string): string {
     return FELD_NAMEN[key] || key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
@@ -123,47 +113,31 @@ export function StammdatenCard({daten}: StammdatenCardProps) {
             felder: abschnitt.felder.filter((key) => hatWert(daten[key])),
         })),
         ...(weitereFelder.length > 0
-            ? [{titel: 'Weitere Angaben', icon: ClipboardList, felder: weitereFelder}]
+            ? [{titel: 'Weitere Angaben', felder: weitereFelder}]
             : []),
     ].filter((abschnitt) => abschnitt.felder.length > 0);
 
     return (
-        <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="flex h-11 flex-row items-center gap-2 px-4 py-0 sm:px-6">
-                <BadgeCheck className="size-4 text-muted-foreground"/>
-                <CardTitle className="text-sm">Schiedsrichter-Stammdaten</CardTitle>
-            </CardHeader>
-            <Separator/>
-            <CardContent className="space-y-5 p-4 sm:p-6">
+        <div className="space-y-4">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
                 {abschnitte.map((abschnitt) => (
-                    <div key={abschnitt.titel} className="space-y-2">
-                        <h4 className={sectionHeaderClass}>
-                            <abschnitt.icon className="size-3.5"/>
-                            {abschnitt.titel}
-                        </h4>
-                        <div className="grid gap-1.5 rounded-lg border border-dashed p-3 text-sm">
-                            {abschnitt.felder.map((key) => (
-                                <div key={key} className={fieldRowClass}>
-                                    <span className="break-words text-muted-foreground">
-                                        {formatFieldName(key)}
-                                    </span>
-                                    <span className="break-words">{String(daten[key])}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                    <Abschnitt key={abschnitt.titel} titel={abschnitt.titel}>
+                        {abschnitt.felder.map((key) => (
+                            <Feld key={key} label={formatFieldName(key)}>{String(daten[key])}</Feld>
+                        ))}
+                    </Abschnitt>
                 ))}
+            </div>
 
-                {hatWert(daten.fussball_de_hinweis) && (
-                    <p className="text-sm text-muted-foreground">{daten.fussball_de_hinweis}</p>
-                )}
+            {hatWert(daten.fussball_de_hinweis) && (
+                <p className="text-sm text-muted-foreground">{daten.fussball_de_hinweis}</p>
+            )}
 
-                {daten.scraped_at && (
-                    <p className="text-xs text-muted-foreground">
-                        Zuletzt aus DFBnet abgerufen: {formatZeitpunkt(daten.scraped_at)}
-                    </p>
-                )}
-            </CardContent>
-        </Card>
+            {daten.scraped_at && (
+                <p className="text-sm text-muted-foreground">
+                    Zuletzt aus DFBnet abgerufen: {formatZeitpunkt(daten.scraped_at)}
+                </p>
+            )}
+        </div>
     );
 }

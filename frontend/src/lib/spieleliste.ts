@@ -11,7 +11,19 @@ export function anstoss(match: MatchData): string {
     return treffer ? `${treffer[1].padStart(2, '0')}:${treffer[2]}` : '99:99';
 }
 
-function frueherZuerst(a: MatchData, b: MatchData): number {
+/** The same for display; empty if DFBnet has no time yet */
+export function anstossText(match: MatchData): string {
+    const zeit = anstoss(match);
+    return zeit === '99:99' ? '' : zeit;
+}
+
+/** "Heim – Gast"; tournaments have no pairing and get the fallback */
+export function spielTitel(match: MatchData, sonst: string): string {
+    const {heim_team, gast_team} = match.spiel_info ?? {};
+    return heim_team && gast_team ? `${heim_team} – ${gast_team}` : sonst;
+}
+
+export function frueherZuerst(a: MatchData, b: MatchData): number {
     return (a._datum || '').localeCompare(b._datum || '') || anstoss(a).localeCompare(anstoss(b));
 }
 

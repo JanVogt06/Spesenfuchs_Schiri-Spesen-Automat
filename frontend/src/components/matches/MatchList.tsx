@@ -1,12 +1,13 @@
 import {useMemo, useState} from 'react';
 import type {MatchData} from '@/lib/matches';
 import {downloadMatchDocument, downloadMatchesAsZip, extractApiError} from '@/lib/matches';
-import {MatchCard} from '../matches/MatchCard';
+import {MatchCard} from './MatchCard';
+import {Auswahl} from '@/components/Auswahl';
+import {Leer, Meldung} from '@/components/Meldung';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {heuteIso, nachMonat, passtZurSuche, teileSpiele} from '@/lib/spieleliste';
-import {cn} from '@/lib/utils';
-import {Calendar, Download, Search} from 'lucide-react';
+import {Download, Search} from 'lucide-react';
 
 type Ansicht = 'kommend' | 'vergangen';
 
@@ -83,45 +84,24 @@ export function MatchList({matches, onReload}: MatchListProps) {
 
     if (matches.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-center">
-                <span className="grid size-14 place-items-center rounded-2xl border border-dashed bg-muted/30">
-                    <Calendar className="size-6 text-muted-foreground"/>
-                </span>
-                <p className="text-sm font-medium">Noch keine Spiele</p>
-                <p className="max-w-xs text-sm text-muted-foreground">
-                    Hol die Ansetzungen über „Aktualisieren“ oben – oder warte auf den automatischen Abruf in der Nacht.
-                </p>
-            </div>
+            <Leer titel="Noch keine Spiele">
+                Hol die Ansetzungen über „Aktualisieren“ oben – oder warte auf den automatischen Abruf in der Nacht.
+            </Leer>
         );
     }
 
-    const reiter: {wert: Ansicht; label: string; anzahl: number}[] = [
-        {wert: 'kommend', label: 'Kommend', anzahl: kommend.length},
-        {wert: 'vergangen', label: 'Vergangen', anzahl: vergangen.length},
-    ];
-
     return (
-        <div className="space-y-3">
+        <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div role="group" aria-label="Zeitraum" className="inline-flex self-start rounded-lg border bg-card p-1">
-                    {reiter.map((eintrag) => (
-                        <button
-                            key={eintrag.wert}
-                            type="button"
-                            aria-pressed={ansicht === eintrag.wert}
-                            onClick={() => setAnsicht(eintrag.wert)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                                ansicht === eintrag.wert
-                                    ? 'bg-primary/10 text-primary'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            )}
-                        >
-                            {eintrag.label}
-                            <span className="ml-1.5 text-xs tabular-nums opacity-70">{eintrag.anzahl}</span>
-                        </button>
-                    ))}
-                </div>
+                <Auswahl<Ansicht>
+                    label="Zeitraum"
+                    eintraege={[
+                        {wert: 'kommend', label: 'Kommend', anzahl: kommend.length},
+                        {wert: 'vergangen', label: 'Vergangen', anzahl: vergangen.length},
+                    ]}
+                    gewaehlt={ansicht}
+                    onWaehlen={setAnsicht}
+                />
 
                 <div className="relative sm:w-80">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"/>
@@ -136,31 +116,8 @@ export function MatchList({matches, onReload}: MatchListProps) {
                 </div>
             </div>
 
-            {selectedIds.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2">
-                    <span className="text-sm">
-                        {selectedIds.length} {selectedIds.length === 1 ? 'Spiel' : 'Spiele'} ausgewählt
-                    </span>
-                    <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
-                            Auswahl aufheben
-                        </Button>
-                        <Button size="sm" onClick={handleBulkDownload} disabled={isBulkDownloading}>
-                            <Download className="size-3.5"/>
-                            {isBulkDownloading ? 'Erstelle ZIP...' : 'Als ZIP laden'}
-                        </Button>
-                    </div>
-                </div>
-            )}
-
-            {bulkError && (
-                <p className="rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive">
-                    {bulkError}
-                </p>
-            )}
-
             {gruppen.length === 0 ? (
-                <p className="rounded-lg border border-dashed px-3 py-10 text-center text-sm text-muted-foreground">
+                <p className="flaeche px-5 py-8 text-sm">
                     {suche.trim()
                         ? `Keine ${ansicht === 'kommend' ? 'kommenden' : 'vergangenen'} Spiele zu „${suche.trim()}“.`
                         : ansicht === 'kommend'
@@ -168,30 +125,56 @@ export function MatchList({matches, onReload}: MatchListProps) {
                             : 'Noch keine vergangenen Spiele.'}
                 </p>
             ) : gruppen.map((gruppe) => (
-                <section key={gruppe.schluessel} aria-label={gruppe.titel} className="space-y-3">
-                    <h2 className="flex items-baseline gap-2 pt-2 text-sm font-semibold">
+                <section key={gruppe.schluessel} aria-label={gruppe.titel} className="pt-3">
+                    <h2 className="mb-3 flex items-baseline gap-2.5 text-base font-semibold tracking-tight">
                         {gruppe.titel}
-                        <span className="text-xs font-normal text-muted-foreground">
+                        <span className="text-sm font-normal tracking-normal text-muted-foreground">
                             {gruppe.spiele.length} {gruppe.spiele.length === 1 ? 'Spiel' : 'Spiele'}
                         </span>
                     </h2>
-                    {gruppe.spiele.map((match) => (
-                        <MatchCard
-                            key={match._id}
-                            match={match}
-                            index={position.get(match._id) ?? 0}
-                            onDownload={(fileFormat) => handleDownload(match, fileFormat)}
-                            laufendeFormate={
-                                (['docx', 'pdf'] as const).filter(
-                                    f => laufendeDownloads.includes(`${match._id}:${f}`))
-                            }
-                            selected={selectedIds.includes(match._id)}
-                            onToggleSelected={() => toggleSelected(match._id)}
-                            onSaved={onReload}
-                        />
-                    ))}
+                    <div className="space-y-2">
+                        {gruppe.spiele.map((match) => (
+                            <MatchCard
+                                key={match._id}
+                                match={match}
+                                index={position.get(match._id) ?? 0}
+                                onDownload={(fileFormat) => handleDownload(match, fileFormat)}
+                                laufendeFormate={
+                                    (['docx', 'pdf'] as const).filter(
+                                        f => laufendeDownloads.includes(`${match._id}:${f}`))
+                                }
+                                selected={selectedIds.includes(match._id)}
+                                onToggleSelected={() => toggleSelected(match._id)}
+                                onSaved={onReload}
+                            />
+                        ))}
+                    </div>
                 </section>
             ))}
+
+            {/* Stays in view while scrolling: the list is long, and a failed
+                download would otherwise report far away from its button */}
+            {(selectedIds.length > 0 || bulkError) && (
+                <div className="sticky bottom-20 z-20 space-y-2 lg:bottom-4">
+                    {bulkError && <Meldung art="fehler">{bulkError}</Meldung>}
+                    {selectedIds.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-popover px-4 py-2.5 shadow-lg">
+                            <span className="text-sm font-semibold">
+                                {selectedIds.length} {selectedIds.length === 1 ? 'Spiel' : 'Spiele'} ausgewählt
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
+                                    Auswahl aufheben
+                                </Button>
+                                <Button size="sm" onClick={handleBulkDownload} disabled={isBulkDownloading}>
+                                    <Download className="size-3.5"/>
+                                    {isBulkDownloading ? 'Erstelle ZIP...' : 'Als ZIP laden'}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

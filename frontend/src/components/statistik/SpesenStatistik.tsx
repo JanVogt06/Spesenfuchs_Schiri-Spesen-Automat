@@ -1,9 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
-import {Separator} from '@/components/ui/separator';
+import {Abschnitt} from '@/components/Abschnitt';
 import {getStatistik, monatsName, type Statistik, type StatistikMonat} from '@/lib/statistik';
 import {formatEuro} from '@/lib/spielberichte';
-import {Euro, Loader2} from 'lucide-react';
+import {Loader2} from 'lucide-react';
 
 // How often to poll at most while routes are outstanding
 const MAX_NACHFRAGEN = 20;
@@ -22,9 +21,9 @@ interface SpesenStatistikProps {
 function Kennzahl({label, wert, zusatz}: {label: string; wert: string; zusatz?: string}) {
     return (
         <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-0.5 text-xl font-semibold tabular-nums">{wert}</p>
-            {zusatz && <p className="text-xs text-muted-foreground">{zusatz}</p>}
+            <p className="text-sm font-semibold">{label}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-3xl">{wert}</p>
+            {zusatz && <p className="mt-1 text-sm text-muted-foreground">{zusatz}</p>}
         </div>
     );
 }
@@ -36,10 +35,10 @@ function Legende() {
         {name: 'Fahrtkosten geschätzt', stil: {background: SCHRAFFUR, boxShadow: 'inset 0 0 0 1px var(--diagramm-fahrt)'}},
     ];
     return (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {eintraege.map((eintrag) => (
                 <li key={eintrag.name} className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="size-2.5 rounded-sm" style={eintrag.stil}/>
+                    <span aria-hidden="true" className="size-2.5 rounded-xs" style={eintrag.stil}/>
                     {eintrag.name}
                 </li>
             ))}
@@ -66,21 +65,17 @@ function MonatsZeile({monat, maximum}: {monat: StatistikMonat; maximum: number})
 
     return (
         <li className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm" title={beschreibung}>
-            <span className="text-xs text-muted-foreground">{monatsName(monat.monat)}</span>
-            <span className="flex h-3 min-w-0 gap-[2px]" aria-hidden="true">
-                {teile.map((teil, index) => (
+            <span className="text-muted-foreground">{monatsName(monat.monat)}</span>
+            <span className="flex h-4 min-w-0 gap-[2px]" aria-hidden="true">
+                {teile.map((teil) => (
                     <span
                         key={teil.name}
-                        className={[
-                            'h-full',
-                            index === 0 ? 'rounded-l' : '',
-                            index === teile.length - 1 ? 'rounded-r' : '',
-                        ].join(' ')}
+                        className="h-full"
                         style={{...teil.stil, width: `${(teil.wert / maximum) * 100}%`}}
                     />
                 ))}
             </span>
-            <span className="text-right font-mono text-xs tabular-nums">
+            <span className="text-right font-semibold tabular-nums">
                 <span className="sr-only">{beschreibung}. Summe </span>
                 {geschaetzt ? '≈ ' : ''}{formatEuro(summe(monat))}
             </span>
@@ -134,13 +129,6 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
         };
     }, [saison]);
 
-    const kopf = (
-        <CardHeader className="flex h-11 flex-row items-center gap-2 px-4 py-0 sm:px-6">
-            <Euro className="size-4 text-muted-foreground"/>
-            <CardTitle className="text-sm">Spesen & Fahrtkosten</CardTitle>
-        </CardHeader>
-    );
-
     let inhalt;
     if (fehler) {
         inhalt = <p className="text-sm text-muted-foreground">Die Statistik konnte nicht geladen werden.</p>;
@@ -193,7 +181,7 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
                     </div>
                 )}
 
-                <div className="space-y-1 text-xs text-muted-foreground">
+                <div className="max-w-prose space-y-1 text-sm text-muted-foreground">
                     {daten.rollen.length > 0 && (
                         <p>
                             {daten.rollen.map((r) => `${r.rolle}: ${r.spiele} ${r.spiele === 1 ? 'Spiel' : 'Spiele'}, ${formatEuro(r.spesen)}`).join(' · ')}
@@ -248,8 +236,8 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
                 </div>
 
                 {daten.monate.length > 0 && (
-                    <details className="text-xs">
-                        <summary className="cursor-pointer text-muted-foreground">Als Tabelle</summary>
+                    <details className="text-sm">
+                        <summary className="cursor-pointer font-semibold text-primary">Als Tabelle</summary>
                         <table className="mt-2 w-full text-left tabular-nums">
                             <thead className="text-muted-foreground">
                                 <tr>
@@ -279,10 +267,6 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
     }
 
     return (
-        <Card className="gap-0 overflow-hidden py-0">
-            {kopf}
-            <Separator/>
-            <CardContent className="p-4 sm:p-6">{inhalt}</CardContent>
-        </Card>
+        <Abschnitt titel="Spesen und Fahrtkosten">{inhalt}</Abschnitt>
     );
 }

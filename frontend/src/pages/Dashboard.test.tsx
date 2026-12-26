@@ -80,18 +80,15 @@ function zeige({matches = [], saisons = [{saison: '26/27'}], saison = SAISON, ru
     );
 }
 
-/** Value and extra of a metric, found via its label */
-function kennzahl(label: string | RegExp) {
-    const beschriftung = screen.getByText(label).closest('p')!;
-    const wert = beschriftung.nextElementSibling;
-    return {wert: wert?.textContent, zusatz: wert?.nextElementSibling?.textContent ?? null, karte: beschriftung};
-}
+/** Large figure in the season block, found via its label */
+const zahl = (label: string) => screen.getByText(label, {selector: 'dt'}).previousElementSibling?.textContent;
+
+const karte = (titel: string) => within(screen.getByText(titel).closest('[data-slot="card"]') as HTMLElement);
+const naechstes = () => within(screen.getByRole('region', {name: 'Nächstes Spiel'}));
 
 async function geladen() {
     await waitFor(() => expect(screen.queryByText('Lade Übersicht...')).not.toBeInTheDocument());
 }
-
-const naechsteAnsetzungen = () => within(screen.getByText('Nächste Ansetzungen').closest('[data-slot="card"]') as HTMLElement);
 
 beforeEach(() => {
     apiZuruecksetzen();
@@ -140,17 +137,15 @@ describe('DashboardPage - Laden', () => {
         zeige({saisons: apiFehler(500), matches: [match('2026-11-29')]});
         await geladen();
 
-        expect(kennzahl('Geleitete Spiele')).toMatchObject({wert: '–', zusatz: 'noch kein Abruf'});
-        expect(kennzahl('Kartenschnitt')).toMatchObject({wert: '–', zusatz: 'pro Spiel, laufende Saison'});
         expect(screen.getByText('Noch keine Saisondaten abgerufen.')).toBeInTheDocument();
-        expect(kennzahl('Nächstes Spiel').wert).toBe('29.11.2026');
+        expect(naechstes().getByText('Sonntag, 29. November 2026')).toBeInTheDocument();
     });
 
     it('kommt ohne gespeicherte Saison aus', async () => {
         zeige({saisons: []});
         await geladen();
 
-        expect(kennzahl('Geleitete Spiele').wert).toBe('–');
+        expect(screen.getByText('Noch keine Saisondaten abgerufen.')).toBeInTheDocument();
         expect(apiGet.mock.calls.map(([url]) => url)).not.toContain('/api/saison/26/27');
     });
 
@@ -158,92 +153,64 @@ describe('DashboardPage - Laden', () => {
         zeige({saison: apiFehler(404, 'Saison nicht gefunden')});
         await geladen();
 
-        expect(kennzahl('Geleitete Spiele').wert).toBe('–');
+        expect(screen.getByText('Noch keine Saisondaten abgerufen.')).toBeInTheDocument();
         expect(screen.queryByText('Saison nicht gefunden')).not.toBeInTheDocument();
     });
 });
 
-describe('DashboardPage - Kennzahlen', () => {
-    it('zeigt genau drei Kennzahlen und keine "Ohne Kilometer" mehr', async () => {
-        zeige({matches: [match('2026-12-01', {_expenses: null})]});
-        await geladen();
-
-        const raster = kennzahl('Kartenschnitt').karte.closest('.grid')!;
-        expect(raster.children).toHaveLength(3);
-        expect(within(raster as HTMLElement).getByText('Spiele in 26/27')).toBeInTheDocument();
-        expect(within(raster as HTMLElement).getByText('Nächstes Spiel')).toBeInTheDocument();
-        expect(screen.queryByText(/Ohne Kilometer/i)).not.toBeInTheDocument();
-        expect(screen.queryByText(/Kilometer/i)).not.toBeInTheDocument();
-    });
-
+describe('DashboardPage - Zahlen der Saison', () => {
     it('zaehlt die Spiele der laufenden Saison', async () => {
         zeige();
         await geladen();
 
-        expect(kennzahl('Spiele in 26/27')).toMatchObject({wert: '4', zusatz: 'laufende Saison'});
+        expect(zahl('Spiele')).toBe('4');
     });
 
-    it('bildet den Kartenschnitt ueber beide Mannschaften und zaehlt Gelb-Rot und Rot als Platzverweise', async () => {
-        // 9 cards in 4 matches; sendings-off: 1x red, 1x yellow-red
+    it('bildet den Kartenschnitt ueber beide Mannschaften, mit deutschem Komma', async () => {
+        // 9 cards in 4 matches
         zeige();
         await geladen();
 
-        const {wert, zusatz} = kennzahl('Kartenschnitt');
-        expect(wert).toMatch(/^2[.,]3$/);
-        expect(zusatz).toBe('9 Karten, davon 2 Platzverweise');
+        expect(zahl('Karten je Spiel')).toBe('2,3');
     });
 
-    // With a German comma like everywhere in the app, not "2.3"
-    it('schreibt den Kartenschnitt mit deutschem Komma', async () => {
+    it('zaehlt die Karten je Farbe', async () => {
         zeige();
         await geladen();
 
-        expect(kennzahl('Kartenschnitt').wert).toBe('2,3');
+        const karten = karte('Saison 26/27');
+        expect(karten.getByTitle('7 Gelbe Karten')).toBeInTheDocument();
+        expect(karten.getByTitle('1 Gelb-Rote Karten')).toBeInTheDocument();
+        expect(karten.getByTitle('1 Rote Karten')).toBeInTheDocument();
     });
 
     it('zeigt ohne Spiele in der Saison keinen Schnitt', async () => {
         zeige({saison: {...SAISON, spiele: []}});
         await geladen();
 
-        expect(kennzahl('Spiele in 26/27').wert).toBe('0');
-        expect(kennzahl('Kartenschnitt').wert).toBe('–');
-    });
-
-    it('nennt das naechste Spiel mit Spielklasse', async () => {
-        zeige({matches: [
-            match('2026-12-06', {}, {spielklasse: 'Bezirksliga'}),
-            match('2026-11-29', {}, {spielklasse: 'Landesklasse'}),
-        ]});
-        await geladen();
-
-        expect(kennzahl('Nächstes Spiel')).toMatchObject({wert: '29.11.2026', zusatz: 'Landesklasse'});
-    });
-
-    it('nennt ohne Spielklasse "Ansetzung"', async () => {
-        zeige({matches: [match('2026-11-29', {}, {spielklasse: ''})]});
-        await geladen();
-
-        expect(kennzahl('Nächstes Spiel').zusatz).toBe('Ansetzung');
+        expect(zahl('Spiele')).toBe('0');
+        expect(zahl('Karten je Spiel')).toBe('–');
     });
 });
 
-describe('DashboardPage - Naechste Ansetzungen', () => {
-    it('zeigt nur kuenftige, noch angesetzte Spiele, sortiert und hoechstens drei', async () => {
+describe('DashboardPage - Ansetzungen', () => {
+    it('zeigt nur kuenftige, noch angesetzte Spiele, sortiert: eins gross, hoechstens drei danach', async () => {
+        const spiele = [
+            ['2026-12-13', 'Vierter'], ['2026-11-20', 'Vorbei'], ['2026-11-30', 'Dritter'],
+            ['2026-11-29', 'Zweiter'], ['2026-12-20', 'Fuenfter'], ['2026-11-23', 'Heute'],
+        ].map(([datum, heim]) => match(datum, {}, {heim_team: heim, gast_team: 'X'}));
         zeige({matches: [
-            match('2026-12-13', {}, {heim_team: 'Spaet', gast_team: 'X'}),
-            match('2026-11-20', {}, {heim_team: 'Vorbei', gast_team: 'X'}),
-            match('2026-11-30', {}, {heim_team: 'Dritter', gast_team: 'X'}),
+            ...spiele,
             match('2026-11-25', {_missing_since: '2026-11-22T03:00:00'}, {heim_team: 'Abgesetzt', gast_team: 'X'}),
-            match('2026-11-29', {}, {heim_team: 'Zweiter', gast_team: 'X'}),
             match(undefined, {}, {heim_team: 'Ohne Datum', gast_team: 'X'}),
-            match('2026-11-23', {}, {heim_team: 'Heute', gast_team: 'X'}),
         ]});
         await geladen();
 
-        const titel = naechsteAnsetzungen().getAllByText(/ – X$/).map((el) => el.textContent);
-        expect(titel).toEqual(['Heute – X', 'Zweiter – X', 'Dritter – X']);
-        expect(screen.queryByText(/Vorbei|Abgesetzt|Ohne Datum|Spaet/)).not.toBeInTheDocument();
-        expect(kennzahl('Nächstes Spiel').wert).toBe('23.11.2026');
+        expect(naechstes().getByRole('heading')).toHaveTextContent('Heute gegen X');
+        expect(naechstes().getByText('heute')).toBeInTheDocument();
+        expect(karte('Danach').getAllByText(/ – X$/).map((el) => el.textContent))
+            .toEqual(['Zweiter – X', 'Dritter – X', 'Vierter – X']);
+        expect(screen.queryByText(/Vorbei|Abgesetzt|Ohne Datum|Fuenfter/)).not.toBeInTheDocument();
     });
 
     it('sortiert Spiele am selben Tag nach der Anstosszeit', async () => {
@@ -254,31 +221,42 @@ describe('DashboardPage - Naechste Ansetzungen', () => {
         ]});
         await geladen();
 
-        const titel = naechsteAnsetzungen().getAllByText(/ – X$/).map((el) => el.textContent);
-        expect(titel).toEqual(['Morgens – X', 'Mittags – X', 'Abends – X']);
+        expect(naechstes().getByText('Morgens')).toBeInTheDocument();
+        expect(naechstes().getByText('09:30')).toBeInTheDocument();
+        expect(karte('Danach').getAllByText(/ – X$/).map((el) => el.textContent))
+            .toEqual(['Mittags – X', 'Abends – X']);
     });
 
-    it('zeigt Datum, Spielklasse, Spielstaette und die eigene Rolle', async () => {
+    it('zeigt Datum, Abstand, Spielklasse, Spielstaette und die eigene Rolle', async () => {
         zeige({matches: [match('2026-11-29', {
             spielstaette: {name: 'Sportplatz am See'},
-            schiedsrichter: [{rolle: 'SR'}, {rolle: 'SRA 1', name: 'Muster, Max'}],
+            // Not simply the first person of the crew
+            schiedsrichter: [{rolle: 'SR', name: 'Beispiel, Eva'}, {rolle: 'SRA 1', name: 'Muster, Max'}],
+            _eigene_rolle: 'SRA 1',
         }, {heim_team: 'FC Nord', gast_team: 'SV Süd', spielklasse: 'Kreisoberliga', mannschaftsart: 'Herren'})]});
         await geladen();
 
-        const karte = naechsteAnsetzungen();
-        expect(karte.getByText('FC Nord – SV Süd')).toBeInTheDocument();
-        expect(karte.getByText('29.11.2026')).toBeInTheDocument();
-        expect(karte.getByText('Kreisoberliga · Herren')).toBeInTheDocument();
-        expect(karte.getByText('Sportplatz am See')).toBeInTheDocument();
-        // The first person with a role AND a name
-        expect(karte.getByText('SRA 1')).toBeInTheDocument();
+        const spiel = naechstes();
+        expect(spiel.getByRole('heading')).toHaveTextContent('FC Nord gegen SV Süd');
+        expect(spiel.getByText('Sonntag, 29. November 2026')).toBeInTheDocument();
+        expect(spiel.getByText('in 6 Tagen')).toBeInTheDocument();
+        expect(spiel.getByText('Kreisoberliga · Herren')).toBeInTheDocument();
+        expect(spiel.getByText('Sportplatz am See')).toBeInTheDocument();
+        expect(spiel.getByText('SRA 1')).toBeInTheDocument();
+    });
+
+    it('nennt keine Rolle, wenn die eigene nicht erkennbar ist', async () => {
+        zeige({matches: [match('2026-11-29', {schiedsrichter: [{rolle: 'SR', name: 'Beispiel, Eva'}], _eigene_rolle: null})]});
+        await geladen();
+
+        expect(naechstes().queryByText('Deine Rolle')).not.toBeInTheDocument();
     });
 
     it('nennt Spiele ohne Mannschaften "Turnier"', async () => {
         zeige({matches: [match('2026-11-29', {}, {heim_team: '', gast_team: ''})]});
         await geladen();
 
-        expect(naechsteAnsetzungen().getByText('Turnier')).toBeInTheDocument();
+        expect(naechstes().getByText('Turnier')).toBeInTheDocument();
     });
 
     it('sagt, wenn nichts ansteht', async () => {
@@ -286,14 +264,14 @@ describe('DashboardPage - Naechste Ansetzungen', () => {
         await geladen();
 
         expect(screen.getByText('Zurzeit steht keine kommende Ansetzung in deinem DFBnet-Konto.')).toBeInTheDocument();
-        expect(kennzahl('Nächstes Spiel')).toMatchObject({wert: '–', zusatz: 'keine offene Ansetzung'});
+        expect(screen.queryByRole('region', {name: 'Nächstes Spiel'})).not.toBeInTheDocument();
     });
 
     it('fuehrt ueber "Alle Spiele" zu den Spielen', async () => {
         zeige();
         await geladen();
 
-        await userEvent.click(screen.getByRole('button', {name: 'Alle Spiele'}));
+        await userEvent.click(screen.getByRole('link', {name: 'Alle Spiele'}));
 
         expect(screen.getByTestId('ort')).toHaveTextContent('/spiele');
     });
@@ -324,7 +302,7 @@ describe('DashboardPage - Saisonkarte', () => {
         zeige();
         await geladen();
 
-        await userEvent.click(screen.getByRole('button', {name: 'Details'}));
+        await userEvent.click(screen.getByRole('link', {name: 'Details'}));
 
         expect(screen.getByTestId('ort')).toHaveTextContent('/saison');
     });

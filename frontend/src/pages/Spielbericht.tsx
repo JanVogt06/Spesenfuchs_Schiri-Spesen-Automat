@@ -1,15 +1,16 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Laden, Meldung} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
+import {Card, CardContent} from '@/components/ui/card';
+import {Abschnitt, Zwischentitel} from '@/components/Abschnitt';
+import {Karte, type Kartenart} from '@/components/Karten';
 import {Separator} from '@/components/ui/separator';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
-import {
-    AlertCircle, ArrowLeft, ArrowLeftRight, ClipboardList, Download, Euro, ExternalLink, FileText,
-    Goal, ListChecks, Loader2, MapPin, Paperclip, Shirt, Timer, Users,
-} from 'lucide-react';
+import {ArrowLeft, ArrowLeftRight, Download, ExternalLink, FileText, Goal, Loader2, Timer} from 'lucide-react';
 import {cn} from '@/lib/utils';
+import {formatDatum} from '@/lib/datum';
 import {extractApiError} from '@/lib/matches';
 import {
     downloadDokument, EREIGNIS_NAMEN, formatEuro, getSpielbericht, minuteText, oeffneDokument,
@@ -17,49 +18,13 @@ import {
     type Aufstellung, type Ereignis, type Spieler, type Spielbericht, type SpielberichtDokument,
 } from '@/lib/spielberichte';
 
-function formatDatum(iso: string): string {
-    const teile = (iso || '').split('-');
-    return teile.length === 3 ? `${teile[2]}.${teile[1]}.${teile[0]}` : iso;
-}
-
-function Abschnitt({titel, icon: Icon, rechts, children, className}: {
-    titel: string;
-    icon: typeof Users;
-    rechts?: ReactNode;
-    children: ReactNode;
-    className?: string;
-}) {
-    return (
-        <Card className={cn('gap-0 overflow-hidden py-0', className)}>
-            <CardHeader className="flex h-11 flex-row items-center justify-between gap-2 px-4 py-0 sm:px-6">
-                <div className="flex items-center gap-2">
-                    <Icon className="size-4 text-muted-foreground"/>
-                    <CardTitle className="text-sm">{titel}</CardTitle>
-                </div>
-                {rechts}
-            </CardHeader>
-            <Separator/>
-            <CardContent className="p-4 sm:px-6">{children}</CardContent>
-        </Card>
-    );
-}
-
 /** The symbol of an event: cards as a small card, otherwise an icon */
 function EreignisSymbol({typ}: {typ: string}) {
-    if (typ === 'gelb') return <span className="inline-block h-4 w-3 rounded-[2px] bg-yellow-400" aria-hidden/>;
-    if (typ === 'rot') return <span className="inline-block h-4 w-3 rounded-[2px] bg-red-600" aria-hidden/>;
-    if (typ === 'gelbrot') {
-        return (
-            <span className="inline-block h-4 w-3 overflow-hidden rounded-[2px]" aria-hidden>
-                <span className="block h-1/2 bg-yellow-400"/>
-                <span className="block h-1/2 bg-red-600"/>
-            </span>
-        );
-    }
+    if (typ === 'gelb' || typ === 'gelbrot' || typ === 'rot') return <Karte art={typ satisfies Kartenart} className="text-lg"/>;
     if (typ === 'wechsel') return <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden/>;
     if (typ === 'zeitstrafe') return <Timer className="size-4 text-muted-foreground" aria-hidden/>;
     if (typ.includes('tor') || typ === 'elfmeterschiessen') return <Goal className="size-4 text-primary" aria-hidden/>;
-    return <span className="inline-block size-2 rounded-full bg-muted-foreground" aria-hidden/>;
+    return <span className="inline-block size-2 bg-muted-foreground" aria-hidden/>;
 }
 
 function personText(name: string, nummer: number | null | undefined): string {
@@ -130,7 +95,7 @@ function AufstellungsSpalte({titel, aufstellung}: {titel: string; aufstellung: A
 
     return (
         <div className="min-w-0 space-y-3">
-            <p className="text-sm font-medium break-words">{titel}</p>
+            <p className="text-xl font-semibold tracking-tight break-words">{titel}</p>
             {aufstellung.spieler.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Keine Aufstellung im Bericht.</p>
             ) : (
@@ -138,7 +103,7 @@ function AufstellungsSpalte({titel, aufstellung}: {titel: string; aufstellung: A
                     <SpielerListe liste={start}/>
                     {ersatz.length > 0 && (
                         <div>
-                            <p className="mb-1 text-xs tracking-wide text-muted-foreground uppercase">Ersatzbank</p>
+                            <Zwischentitel>Ersatzbank</Zwischentitel>
                             <SpielerListe liste={ersatz}/>
                         </div>
                     )}
@@ -146,7 +111,7 @@ function AufstellungsSpalte({titel, aufstellung}: {titel: string; aufstellung: A
             )}
             {aufstellung.offizielle.length > 0 && (
                 <div>
-                    <p className="mb-1 text-xs tracking-wide text-muted-foreground uppercase">Teamoffizielle</p>
+                    <Zwischentitel>Teamoffizielle</Zwischentitel>
                     <ul className="space-y-0.5 text-sm">
                         {aufstellung.offizielle.map((o) => (
                             <li key={o.id} className="break-words">
@@ -250,10 +215,7 @@ export function SpielberichtPage() {
         return (
             <AppShell>
                 {zurueck}
-                <div className="flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 ring-1 ring-destructive/20">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                    <p className="text-sm text-destructive">{fehler}</p>
-                </div>
+                <Meldung art="fehler">{fehler}</Meldung>
             </AppShell>
         );
     }
@@ -261,10 +223,7 @@ export function SpielberichtPage() {
     if (!bericht) {
         return (
             <AppShell>
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="size-5 animate-spin"/>
-                    Lade Spielbericht...
-                </div>
+                <Laden>Lade Spielbericht...</Laden>
             </AppShell>
         );
     }
@@ -284,19 +243,19 @@ export function SpielberichtPage() {
                 {/* Header */}
                 <Card className="gap-0 py-0">
                     <CardContent className="space-y-3 p-4 sm:p-6">
-                        <p className="text-xs text-muted-foreground break-words">
+                        <p className="text-sm text-muted-foreground break-words">
                             {formatDatum(bericht.datum)}{bericht.uhrzeit && `, ${bericht.uhrzeit}`}
                             {bericht.gruppe && ` · ${bericht.gruppe}`}
                         </p>
                         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                            <p className="text-sm font-semibold break-words sm:text-base">{bericht.heim || d.heim}</p>
+                            <p className="text-lg leading-snug font-semibold tracking-tight break-words sm:text-2xl">{bericht.heim || d.heim}</p>
                             <div className="text-center">
-                                <p className="font-mono text-2xl font-semibold sm:text-3xl">{ergebnis}</p>
+                                <p className="text-4xl leading-none font-semibold tracking-tight tabular-nums sm:text-5xl">{ergebnis}</p>
                                 {d.ergebnis.halbzeit && (
                                     <p className="text-xs text-muted-foreground">HZ {d.ergebnis.halbzeit}</p>
                                 )}
                             </div>
-                            <p className="text-right text-sm font-semibold break-words sm:text-base">{bericht.gast || d.gast}</p>
+                            <p className="text-right text-lg leading-snug font-semibold tracking-tight break-words sm:text-2xl">{bericht.gast || d.gast}</p>
                         </div>
                         {(d.ergebnis.wertung || d.ergebnis.verlaengerung) && (
                             <p className="text-center text-xs text-muted-foreground">
@@ -305,7 +264,7 @@ export function SpielberichtPage() {
                                 {d.ergebnis.abbruch_minute !== null && ` · Abbruch ${d.ergebnis.abbruch_minute}'`}
                             </p>
                         )}
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                             {d.spielkennung && <span>Spielkennung {d.spielkennung}</span>}
                             {d.beginn && (
                                 <span>
@@ -321,14 +280,11 @@ export function SpielberichtPage() {
                             {d.zuschauer !== null && <span>{d.zuschauer.toLocaleString('de-DE')} Zuschauer</span>}
                         </div>
                         {d.spielstaette.name && (
-                            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                                <MapPin className="mt-px size-3.5 shrink-0"/>
-                                <span className="break-words">
-                                    {d.spielstaette.name}
-                                    {d.spielstaette.strasse && `, ${d.spielstaette.strasse}`}
-                                    {d.spielstaette.ort && `, ${d.spielstaette.ort}`}
-                                    {d.spielstaette.belag && ` · ${d.spielstaette.belag}`}
-                                </span>
+                            <p className="text-sm break-words text-muted-foreground">
+                                {d.spielstaette.name}
+                                {d.spielstaette.strasse && `, ${d.spielstaette.strasse}`}
+                                {d.spielstaette.ort && `, ${d.spielstaette.ort}`}
+                                {d.spielstaette.belag && ` · ${d.spielstaette.belag}`}
                             </p>
                         )}
                     </CardContent>
@@ -337,7 +293,6 @@ export function SpielberichtPage() {
                 <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
                     <Abschnitt
                         titel="Spielverlauf"
-                        icon={ListChecks}
                         rechts={
                             <span className="hidden text-xs text-muted-foreground sm:inline">
                                 Heim links · Gast rechts
@@ -354,7 +309,7 @@ export function SpielberichtPage() {
                     </Abschnitt>
 
                     <div className="space-y-4">
-                        <Abschnitt titel="Gespann" icon={Users}>
+                        <Abschnitt titel="Gespann">
                             <div className="space-y-1.5">
                                 {d.gespann.map((p) => (
                                     <div key={p.rolle} className="flex gap-3 text-sm">
@@ -371,7 +326,7 @@ export function SpielberichtPage() {
                             </div>
                         </Abschnitt>
 
-                        <Abschnitt titel="Schiedsrichterkosten laut DFBnet" icon={Euro}>
+                        <Abschnitt titel="Schiedsrichterkosten laut DFBnet">
                             {hatKosten ? (
                                 <>
                                     <Zeile label="Fahrtkosten Gespann">{formatEuro(d.kosten.fahrtkosten)}</Zeile>
@@ -390,7 +345,6 @@ export function SpielberichtPage() {
 
                         <Abschnitt
                             titel="Dokumente"
-                            icon={Paperclip}
                             rechts={<span className="text-xs text-muted-foreground">{bericht.dokumente.length}</span>}
                         >
                             {bericht.dokumente.length === 0 ? (
@@ -406,14 +360,14 @@ export function SpielberichtPage() {
                     </div>
                 </div>
 
-                <Abschnitt titel="Aufstellungen" icon={Shirt}>
+                <Abschnitt titel="Aufstellungen">
                     <div className="grid gap-6 sm:grid-cols-2">
                         <AufstellungsSpalte titel={bericht.heim || d.heim} aufstellung={d.aufstellung.heim}/>
                         <AufstellungsSpalte titel={bericht.gast || d.gast} aufstellung={d.aufstellung.gast}/>
                     </div>
                 </Abschnitt>
 
-                <Abschnitt titel="Weitere Angaben" icon={ClipboardList}>
+                <Abschnitt titel="Weitere Angaben">
                     <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
                         <div>
                             {d.kontrollen.map((k) => (
@@ -457,7 +411,7 @@ export function SpielberichtPage() {
                     </div>
                     {d.bemerkungen && (
                         <div className="mt-4">
-                            <p className="mb-1 text-xs tracking-wide text-muted-foreground uppercase">Sonstige Bemerkungen</p>
+                            <Zwischentitel>Sonstige Bemerkungen</Zwischentitel>
                             <p className="text-sm whitespace-pre-line break-words">{d.bemerkungen}</p>
                         </div>
                     )}

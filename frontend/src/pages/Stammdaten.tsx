@@ -1,10 +1,10 @@
 import {useState, useEffect, useCallback} from 'react';
+import {Meldung, Laden, Leer} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {StammdatenCard} from '@/components/stammdaten/StammdatenCard';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {getStammdaten, type Stammdaten} from '@/lib/stammdaten';
-import {AlertCircle, Loader2, IdCard} from 'lucide-react';
 
 export function StammdatenPage() {
     const [daten, setDaten] = useState<Stammdaten | null>(null);
@@ -41,40 +41,25 @@ export function StammdatenPage() {
             actions={<AktualisierenButton run={run} laeuft={isStarting || isRunning} onClick={startGeneration}/>}
         >
             {displayError && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 ring-1 ring-destructive/20">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive"/>
-                    <p className="text-sm break-words text-destructive">{displayError}</p>
-                </div>
+                <Meldung art="fehler" className="mb-6">{displayError}</Meldung>
             )}
 
             {isRunning && (
-                <div className="mb-6 flex items-start gap-2 rounded-lg border bg-muted/30 px-4 py-3">
-                    <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground"/>
-                    <p className="text-sm text-muted-foreground">
-                        {run?.progress?.step || 'Aktualisierung läuft...'} Die Stammdaten werden am Ende
-                        des Abrufs mitgelesen und erscheinen hier automatisch.
-                    </p>
-                </div>
+                <Meldung art="laeuft" className="mb-6">
+                    {run?.progress?.step || 'Aktualisierung läuft...'} Die Stammdaten werden am Ende
+                    des Abrufs mitgelesen und erscheinen hier automatisch.
+                </Meldung>
             )}
 
             {isLoading ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="size-5 animate-spin"/>
-                    Lade Stammdaten...
-                </div>
+                <Laden>Lade Stammdaten...</Laden>
             ) : daten ? (
                 <StammdatenCard daten={daten}/>
             ) : (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-3 py-12 text-center">
-                    <span className="grid size-14 place-items-center rounded-2xl border border-dashed bg-muted/30">
-                        <IdCard className="size-6 text-muted-foreground"/>
-                    </span>
-                    <p className="text-sm font-medium">Noch keine Stammdaten</p>
-                    <p className="max-w-xs text-sm text-muted-foreground">
-                        Sie werden beim nächsten Abruf aus DFBnet mitgeladen - über den Button oben
-                        oder automatisch in der Nacht.
-                    </p>
-                </div>
+                <Leer titel="Noch keine Stammdaten">
+                    Sie werden beim nächsten Abruf aus DFBnet mitgeladen - über den Button oben
+                    oder automatisch in der Nacht.
+                </Leer>
             )}
         </AppShell>
     );
