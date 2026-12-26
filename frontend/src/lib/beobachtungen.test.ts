@@ -5,6 +5,7 @@ import {
     formatSchnitt,
     getBeobachtungen,
     nachStaffel,
+    notenVerlauf,
     ROLLEN_GRUPPEN,
     ROLLEN_NAMEN,
     saisonVonDatum,
@@ -213,5 +214,25 @@ describe('getBeobachtungen', () => {
 
         await expect(getBeobachtungen()).resolves.toEqual(antwort);
         expect(apiGet).toHaveBeenCalledWith('/api/beobachtungen');
+    });
+});
+
+describe('notenVerlauf', () => {
+    it('ordnet die Schnitte nach Saison, aelteste zuerst', () => {
+        expect(notenVerlauf([
+            beobachtung({saison: '26/27', note: 241}), beobachtung({saison: '25/26', note: 238}), beobachtung({saison: '26/27', note: 240}),
+        ])).toEqual({kurz: 'SR', saisons: [
+            {saison: '25/26', schnitt: 238, anzahl: 1}, {saison: '26/27', schnitt: 240.5, anzahl: 2},
+        ]});
+    });
+
+    it('nimmt die Noten als Assistent nur, wenn es keine als Schiedsrichter gibt', () => {
+        const assistent = beobachtung({rolle: 'SRA2', note: 60});
+        expect(notenVerlauf([assistent, beobachtung({note: 240})])?.kurz).toBe('SR');
+        expect(notenVerlauf([assistent])).toEqual({kurz: 'SRA', saisons: [{saison: '25/26', schnitt: 60, anzahl: 1}]});
+    });
+
+    it('mischt die alte Skala bis 21/22 nicht mit den Punkten', () => {
+        expect(notenVerlauf([beobachtung({saison: '21/22', note: 8.4})])).toBeNull();
     });
 });

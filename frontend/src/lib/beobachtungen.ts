@@ -84,6 +84,38 @@ export function schnitte(beobachtungen: Beobachtung[]): Schnitt[] {
     });
 }
 
+/**
+ * Up to 21/22 DFBnet graded from 0 to 10 (8.3), since then in points: around 240
+ * for a referee, around 60 for an assistant. The two must never share a scale.
+ */
+export function inPunkten(b: Beobachtung): boolean {
+    return b.note > 10;
+}
+
+export interface SaisonSchnitt {
+    saison: string;
+    schnitt: number;
+    anzahl: number;
+}
+
+/** Averages in points per season, oldest first */
+export function saisonSchnitte(beobachtungen: Beobachtung[]): SaisonSchnitt[] {
+    const saisons = new Map<string, number[]>();
+    for (const b of beobachtungen.filter(inPunkten)) saisons.set(b.saison, [...(saisons.get(b.saison) ?? []), b.note]);
+    return [...saisons]
+        .map(([saison, noten]) => ({saison, schnitt: noten.reduce((a, b) => a + b, 0) / noten.length, anzahl: noten.length}))
+        .sort((a, b) => startJahr(a.saison) - startJahr(b.saison));
+}
+
+/** Course of the averages in the main role: as referee, for pure assistants as such */
+export function notenVerlauf(beobachtungen: Beobachtung[]): {kurz: 'SR' | 'SRA'; saisons: SaisonSchnitt[]} | null {
+    for (const [kurz, rollen] of [['SR', ['SR']], ['SRA', ['SRA1', 'SRA2']]] as const) {
+        const saisons = saisonSchnitte(beobachtungen.filter((b) => (rollen as readonly string[]).includes(b.rolle)));
+        if (saisons.length > 0) return {kurz, saisons};
+    }
+    return null;
+}
+
 /** Grouped by league, in order of first appearance */
 export function nachStaffel(beobachtungen: Beobachtung[]): {staffel: string; beobachtungen: Beobachtung[]}[] {
     const gruppen = new Map<string, Beobachtung[]>();
