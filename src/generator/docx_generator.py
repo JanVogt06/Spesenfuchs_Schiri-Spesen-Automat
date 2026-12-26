@@ -4,12 +4,11 @@ Improved version with correct checkbox formatting
 """
 from io import BytesIO
 from pathlib import Path
-from typing import Optional
 from docx import Document
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 from utils.logger import setup_logger
-from utils.match_utils import parse_anpfiff, generate_filename_from_match, sanitize_team_name, extract_iso_date_from_anpfiff
+from utils.match_utils import parse_anpfiff
 from generator.spesen_calculator import (
     FREUNDSCHAFTSSPIEL,
     POKALSPIEL,
@@ -45,21 +44,14 @@ def format_name_nachname_vorname(name: str) -> str:
 class SpesenGenerator:
     """Generates filled-in expense settlement documents"""
 
-    def __init__(self, template_path: str, output_dir: Optional[Path] = None):
+    def __init__(self, template_path: str):
         """
         Initializes the generator.
 
         Args:
                 template_path: Path to the DOCX template
-                output_dir: Optional - only needed if documents are to be
-                                        written to disk. For the download path
-                                        it stays None and render_document() returns bytes.
         """
         self.template_path = Path(template_path)
-        self.output_dir = Path(output_dir) if output_dir else None
-
-        if self.output_dir:
-            self.output_dir.mkdir(exist_ok=True, parents=True)
 
         if not self.template_path.exists():
             raise FileNotFoundError(f"Vorlage nicht gefunden: {self.template_path}")
@@ -393,34 +385,10 @@ class SpesenGenerator:
         doc.save(buffer)
         return buffer.getvalue()
 
-    def generate_document(self, match_data: dict, output_filename: str = None, expenses: dict = None) -> Path:
-        """
-        Generates a filled-in document for a match and stores it in
-        output_dir.
-
-        Args:
-                expenses: Optional travel cost/OeVM values
-                                    (keys: sr_km, sr_oevm, sra1_km, sra1_oevm, sra2_km, sra2_oevm)
-        """
-        if not self.output_dir:
-            raise ValueError("Kein output_dir gesetzt - render_document() verwenden")
-
-        doc = self._fill_template(match_data, expenses)
-
-        if not output_filename:
-            output_filename = generate_filename_from_match(match_data)
-
-        output_path = self.output_dir / output_filename
-        doc.save(output_path)
-
-        logger.info(f"Dokument erstellt: {output_path}")
-        return output_path
-
     def _fill_template(self, match_data: dict, expenses: dict = None):
         """
         Fills the template with the data of a match and returns the
-        python-docx document. Common core of render_document()
-        and generate_document().
+        python-docx document.
         """
         spiel_info = match_data.get('spiel_info', {})
         schiedsrichter = match_data.get('schiedsrichter', [])
@@ -476,34 +444,3 @@ class SpesenGenerator:
         self._replace_placeholders(doc, checkboxes, text_replacements)
 
         return doc
-
-    def generate_all_documents(self, matches_data: list, expenses_map: dict = None) -> list:
-        """
-        Generates documents for all matches.
-
-        Args:
-                expenses_map: Optional dict {(heim, gast, datum_iso): expenses}
-                                            with stored travel costs/OeVM per match.
-        """
-        logger.info(f"Generiere {len(matches_data)} Dokumente...")
-        expenses_map = expenses_map or {}
-
-        generated_files = []
-        for i, match_data in enumerate(matches_data, 1):
-            try:
-                spiel_info = match_data.get('spiel_info', {})
-                heim = spiel_info.get('heim_team', 'Unbekannt')
-                gast = spiel_info.get('gast_team', 'Unbekannt')
-                datum_iso = extract_iso_date_from_anpfiff(spiel_info.get('anpfiff', ''))
-                expenses = expenses_map.get((heim, gast, datum_iso))
-
-                logger.info(f"[{i}/{len(matches_data)}] Verarbeite: {heim} vs {gast}")
-                output_path = self.generate_document(match_data, expenses=expenses)
-                generated_files.append(output_path)
-                logger.info(f"[{i}/{len(matches_data)}] ✓ Erstellt")
-            except Exception as e:
-                logger.error(f"[{i}/{len(matches_data)}] ✗ Fehler: {e}")
-                continue
-
-        logger.info(f"Erfolgreich {len(generated_files)}/{len(matches_data)} Dokumente generiert")
-        return generated_files

@@ -109,7 +109,6 @@ def convert_docx_files_to_pdf(docx_paths: List[Path]) -> Dict[Path, bool]:
 
     Uses an isolated LibreOffice profile so that conversions running in parallel
     (e.g. several users at once) do not block each other through a profile lock.
-    blockieren.
 
     Returns:
             Dict of DOCX path -> whether the PDF was created successfully.

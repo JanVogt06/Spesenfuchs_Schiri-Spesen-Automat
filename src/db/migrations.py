@@ -296,7 +296,7 @@ def _migration_006_backfill_from_sessions(conn: sqlite3.Connection) -> None:
     # Local imports: db.matches imports db.database, which in turn imports this
     # module - at module level that would be a circular import.
     from core import config
-    from db.matches import build_match_key, upsert_match
+    from db.matches import upsert_match
     from generator.spesen_calculator import calculate_spesen
     from utils.match_utils import extract_iso_date_from_anpfiff
 

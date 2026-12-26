@@ -35,6 +35,7 @@ from itertools import permutations
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from db.matches import FORM_ROLES
+from utils.eigene_spiele import wohnadresse
 from utils.geocoder import GeocoderNichtErreichbar, geocode, ortsname
 from utils.logger import setup_logger
 from utils.routing import UMWEGFAKTOR, RoutingNichtErreichbar, entfernungen, luftlinie_m, runden
@@ -314,7 +315,7 @@ def vorschlaege_fuer_spiel(match: Dict) -> Dict:
         for person in personen_mit_anschrift(match):
             treffer = None
             if person["plz_ort"]:
-                adresse = f"{person['strasse']}, {person['plz_ort']}" if person["strasse"] else person["plz_ort"]
+                adresse = wohnadresse(person)[0]
                 treffer = geocode(adresse, person["plz_ort"])
             if not treffer:
                 antwort["ohne_anschrift"].append(person["rolle"])

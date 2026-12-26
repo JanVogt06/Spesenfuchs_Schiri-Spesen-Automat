@@ -18,7 +18,6 @@ unlike with the assignments:
 A merge as in matches.py would therefore be wrong here: it would hold on forever to a correction
 withdrawn by DFBnet.
 """
-import sqlite3
 from datetime import datetime, UTC
 from typing import Dict, List, Optional
 

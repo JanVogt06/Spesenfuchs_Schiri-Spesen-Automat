@@ -34,7 +34,7 @@ For a match without a report it is never called.
 """
 import base64
 import re
-from datetime import date, datetime
+from datetime import date
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urlparse
 

@@ -505,32 +505,3 @@ class TestDateien:
     def test_fehlende_vorlage(self, tmp_path):
         with pytest.raises(FileNotFoundError):
             SpesenGenerator(str(tmp_path / "gibtsnicht.docx"))
-
-    def test_generate_document_ohne_output_dir(self, generator):
-        with pytest.raises(ValueError):
-            generator.generate_document(_spiel())
-
-    def test_generate_document_legt_datei_an(self, tmp_path):
-        gen = SpesenGenerator(str(VORLAGE), output_dir=tmp_path / "out")
-        pfad = gen.generate_document(_spiel(), expenses={"sr_km": 100})
-        assert pfad == tmp_path / "out" / "Spesen_FC Rot-Weiß Erfurt II_vs_SV Blau-Gelb Weimar_08-11-2025.docx"
-        assert _felder(pfad.read_bytes())["SR_Kilometer"] == "30,00 €"
-
-    def test_generate_document_mit_eigenem_namen(self, tmp_path):
-        gen = SpesenGenerator(str(VORLAGE), output_dir=tmp_path)
-        assert gen.generate_document(_spiel(), output_filename="x.docx") == tmp_path / "x.docx"
-
-    def test_generate_all_documents(self, tmp_path):
-        gen = SpesenGenerator(str(VORLAGE), output_dir=tmp_path)
-        zweites = _spiel()
-        zweites["spiel_info"] = dict(zweites["spiel_info"], heim_team="Heim B", gast_team="Gast B")
-        expenses_map = {
-            ("FC Rot-Weiß Erfurt II", "SV Blau-Gelb Weimar", "2025-11-08"): {"sr_km": 100},
-        }
-        kaputt = {"spiel_info": None}
-
-        pfade = gen.generate_all_documents([_spiel(), kaputt, zweites], expenses_map)
-
-        assert len(pfade) == 2
-        assert _felder(pfade[0].read_bytes())["SR_Kilometer"] == "30,00 €"
-        assert _felder(pfade[1].read_bytes())["SR_Kilometer"] == ""

@@ -42,11 +42,6 @@ def _dateipfad(user_id: int, dfb_spiel_id: str, dfb_dokument_id: str, dateiname:
     )
 
 
-def normalisiere_team(name: str) -> str:
-    """For matching: without soft hyphens, punctuation and case."""
-    return re.sub(r"[\W_]+", "", (name or "").replace("­", "")).casefold()
-
-
 # ------------------------------------------------------------------ Writing
 
 def speichere_bericht(

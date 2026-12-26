@@ -259,7 +259,7 @@ def statistik(user_id: int, saison: Optional[str] = None, frist: Optional[float]
         for person in einsatz["gespann"]:
             if person["praefix"] == einsatz["eigen"] or not person["plz_ort"]:
                 continue
-            adresse_k = f"{person['strasse']}, {person['plz_ort']}" if person["strasse"] else person["plz_ort"]
+            adresse_k = wohnadresse(person)[0]
             punkt = ortsuche.punkt(adresse_k, person["plz_ort"])
             if punkt:
                 kollegen.append((person["praefix"], punkt))

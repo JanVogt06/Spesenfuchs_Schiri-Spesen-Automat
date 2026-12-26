@@ -17,7 +17,6 @@ from db.spielberichte import (
     get_gespeicherte,
     get_index,
     kurzinfo,
-    normalisiere_team,
     setze_saison,
     speichere_bericht,
     team_kern,
@@ -71,10 +70,6 @@ def _dokumente_in_db():
 
 
 class TestNamen:
-    def test_normalisiere_team(self):
-        assert normalisiere_team("FC Rot-Weiß­Erfurt e.V.") == "fcrotweisserfurtev"
-        assert normalisiere_team(None) == ""
-
     @pytest.mark.parametrize("a, b", [
         ("SG Dynamo Dresden U19", "SG Dynamo Dresden"),
         ("Hertha BSC II", "Hertha BSC U23"),
