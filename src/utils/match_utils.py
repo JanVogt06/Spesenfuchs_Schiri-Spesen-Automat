@@ -2,7 +2,7 @@
 Match utilities - shared functions for match data processing
 
 These functions are used by several modules:
-- main_api.py (API endpoints)
+- api/spiele.py and api/dokumente.py (API endpoints)
 - docx_generator.py (document generation)
 - more modules as needed
 """
@@ -46,9 +46,9 @@ def generate_filename_from_match(match: dict) -> str:
     else:
         datum_clean = "01-01-2000"
 
-    # Clean up team names (slash can cause problems in the file system)
-    heim_clean = heim.replace('/', '-')
-    gast_clean = gast.replace('/', '-')
+    # Clean up team names (slash and the like cause problems in the file system)
+    heim_clean = sanitize_team_name(heim)
+    gast_clean = sanitize_team_name(gast)
 
     # Tournament assignments have no teams. Without the kick-off time all
     # tournaments of one day would have the same name - in the bulk ZIP two entries would then

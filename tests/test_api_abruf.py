@@ -32,7 +32,7 @@ class _Prozess:
 
 @pytest.fixture
 def prozesse(monkeypatch):
-    import api.main_api as modul
+    import api.abruf as modul
 
     _Prozess.erzeugt = []
     monkeypatch.setattr(modul, "multiprocessing", types.SimpleNamespace(Process=_Prozess))
@@ -290,7 +290,7 @@ class _Scheduler:
 
 @pytest.fixture
 def scheduler(monkeypatch):
-    import api.main_api as modul
+    import api.abruf as modul
 
     attrappe = _Scheduler()
     monkeypatch.setattr(modul, "get_scheduler", lambda: attrappe)

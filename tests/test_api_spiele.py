@@ -56,7 +56,7 @@ def ein_spiel(user):
 @pytest.fixture
 def pdf(monkeypatch):
     """Replaces LibreOffice: every document becomes a recognizable pseudo-PDF."""
-    import api.main_api as modul
+    import api.dokumente as modul
 
     aufrufe = []
 
@@ -280,7 +280,7 @@ class TestFahrtkosten:
 @pytest.fixture
 def geocoder(monkeypatch):
     """Replaces geocode in the API module; answers per address in a dict."""
-    import api.main_api as modul
+    import api.spiele as modul
 
     antworten = {}
     aufrufe = []
@@ -499,7 +499,7 @@ class TestEinzelDownload:
         assert _dateiname_aus(antwort.headers["content-disposition"]).endswith(".pdf")
 
     def test_pdf_fehlgeschlagen_503(self, client, user, auth_header, ein_spiel, monkeypatch):
-        monkeypatch.setattr("api.main_api.convert_docx_bytes_to_pdf", lambda dokumente: [None])
+        monkeypatch.setattr("api.dokumente.convert_docx_bytes_to_pdf", lambda dokumente: [None])
 
         antwort = client.get(f"/api/matches/{ein_spiel}/download/pdf", headers=auth_header)
 
@@ -546,7 +546,7 @@ class TestEinzelDownload:
 
         assert antwort.status_code == 200
         header = antwort.headers["content-disposition"]
-        assert _dateiname_aus(header) == 'Spesen_FSV Preußen "Tölz"_vs_SG Öhrdorf-Süd_05-12-2026.docx'
+        assert _dateiname_aus(header) == 'Spesen_FSV Preußen Tölz_vs_SG Öhrdorf-Süd_05-12-2026.docx'
         ascii_name = _ascii_name_aus(header)
         assert ascii_name.isascii()
         assert '"' not in ascii_name
@@ -673,7 +673,7 @@ class TestSammelDownload:
         assert fehlerbild(antwort)["code"] == "NO_SELECTION"
 
     def test_zu_viele_400(self, client, user, auth_header):
-        import api.main_api as modul
+        import api.dokumente as modul
 
         antwort = _sammel(client, auth_header, list(range(1, modul.MAX_BULK_DOWNLOAD + 2)))
 
@@ -683,7 +683,7 @@ class TestSammelDownload:
         assert str(modul.MAX_BULK_DOWNLOAD) in fehler["message"]
 
     def test_obergrenze_selbst_ist_erlaubt(self, client, user, auth_header, drei_spiele, monkeypatch):
-        monkeypatch.setattr("api.main_api.MAX_BULK_DOWNLOAD", 3)
+        monkeypatch.setattr("api.dokumente.MAX_BULK_DOWNLOAD", 3)
         assert _sammel(client, auth_header, drei_spiele, "docx").status_code == 200
         assert _sammel(client, auth_header, drei_spiele + drei_spiele[:1], "docx").status_code == 400
 
@@ -713,7 +713,7 @@ class TestSammelDownload:
         assert _downloads() == []
 
     def test_teilweiser_pdf_ausfall_503(self, client, user, auth_header, drei_spiele, monkeypatch):
-        monkeypatch.setattr("api.main_api.convert_docx_bytes_to_pdf",
+        monkeypatch.setattr("api.dokumente.convert_docx_bytes_to_pdf",
                             lambda dokumente: [b"%PDF", None, b"%PDF"])
 
         antwort = _sammel(client, auth_header, drei_spiele, "both")
@@ -730,7 +730,7 @@ class TestSammelDownload:
 
 class TestFahrten:
     def test_liefert_die_vorschlaege(self, client, user, auth_header, ein_spiel, monkeypatch):
-        import api.main_api as modul
+        import api.spiele as modul
         gesehen = []
         monkeypatch.setattr(modul, "vorschlaege_fuer_spiel",
                             lambda match: gesehen.append(match["id"]) or {"einzeln": {"km": {"sr": 12}}})
@@ -753,7 +753,7 @@ class TestFahrten:
 
 class TestStatistik:
     def test_reicht_nutzer_und_saison_durch(self, client, user, auth_header, monkeypatch):
-        import api.main_api as modul
+        import api.auswertung as modul
         aufrufe = []
         monkeypatch.setattr(modul, "statistik", lambda uid, saison: aufrufe.append((uid, saison)) or {"spiele": 3})
 
@@ -771,7 +771,7 @@ class TestStatistik:
 
 class TestSpielstaetten:
     def test_orte_mit_kachelquelle(self, client, user, auth_header, monkeypatch):
-        import api.main_api as modul
+        import api.auswertung as modul
         monkeypatch.setattr(modul, "besuchte_spielstaetten", lambda uid: {"orte": [], "user": uid})
 
         daten = client.get("/api/spielstaetten", headers=auth_header).json()

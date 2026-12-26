@@ -72,7 +72,7 @@ def smtp(monkeypatch):
 def versand(monkeypatch):
     """Replaces sende_bug_report in the API module and remembers the calls."""
     aufrufe = []
-    monkeypatch.setattr("api.main_api.sende_bug_report", lambda **kwargs: aufrufe.append(kwargs))
+    monkeypatch.setattr("api.bugreport.sende_bug_report", lambda **kwargs: aufrufe.append(kwargs))
     return aufrufe
 
 

@@ -2,7 +2,7 @@
 Serving the frontend (catch-all), general error handler and CORS.
 
 FRONTEND_DIR points to a non-existent directory in conftest; for the cases
-with a frontend it is redirected to a throwaway folder in the API module.
+with a frontend it is redirected to a throwaway folder in api.frontend.
 """
 import pytest
 
@@ -13,7 +13,7 @@ INDEX = "<!doctype html><title>Spesenfuchs</title><div id=root></div>"
 
 @pytest.fixture
 def frontend(tmp_path, monkeypatch):
-    import api.main_api as modul
+    import api.frontend as modul
 
     wurzel = tmp_path / "dist"
     (wurzel / "unter").mkdir(parents=True)
@@ -110,8 +110,10 @@ class TestMitFrontend:
     def test_ohne_index_404(self, client, db, frontend):
         (frontend / "index.html").unlink()
 
-        assert client.get("/").json() == {"detail": "Frontend not found"}
-        assert client.get("/einstellungen").json() == {"detail": "Frontend not found"}
+        for pfad in ("/", "/einstellungen"):
+            antwort = client.get(pfad)
+            assert antwort.status_code == 404
+            assert antwort.json() == {"detail": "Frontend not available"}
         # Root files still work
         assert client.get("/sw.js").status_code == 200
 
@@ -124,7 +126,7 @@ class TestFehlerHandler:
         def kaputt(user_id):
             raise RuntimeError("sqlite3: /data/app.db ist kaputt, Passwort=hunter2")
 
-        monkeypatch.setattr("api.main_api.get_stammdaten", kaputt)
+        monkeypatch.setattr("api.auswertung.get_stammdaten", kaputt)
 
         antwort = client.get("/api/stammdaten", headers=auth_header)
 

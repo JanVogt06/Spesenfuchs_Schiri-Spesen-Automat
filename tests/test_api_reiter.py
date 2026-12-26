@@ -224,7 +224,7 @@ class TestSpielbericht:
         def kaputt(*args, **kwargs):
             raise RuntimeError("Log-Tabelle gesperrt")
 
-        monkeypatch.setattr("api.main_api.log_spielbericht", kaputt)
+        monkeypatch.setattr("api.auswertung.log_spielbericht", kaputt)
 
         assert client.get(f"/api/spielberichte/{bericht['id']}", headers=auth_header).status_code == 200
 
