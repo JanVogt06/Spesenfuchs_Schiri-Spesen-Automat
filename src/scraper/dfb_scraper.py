@@ -14,6 +14,9 @@ from scraper import ansetzungen, saisons, spielberichte, sria_api, stammdaten
 
 logger = setup_logger("dfb_scraper")
 
+# On top of the fixed wait after sending the login form
+LOGIN_NACHFRIST_SEKUNDEN = 20
+
 
 class DFBScraper:
     """Scraper for DFB.net assignments (Ansetzungen)"""
@@ -30,6 +33,7 @@ class DFBScraper:
         self.headless = headless
         self.username = username
         self.password = password
+        self.playwright = None
         self.browser: Browser | None = None
         self.page: Page | None = None
 
@@ -38,6 +42,17 @@ class DFBScraper:
         logger.info("Starte Browser...")
 
         self.playwright = sync_playwright().start()
+        try:
+            self._oeffne_browser()
+        except Exception:
+            # __exit__ does not run if __enter__ fails: without this the
+            # Playwright driver process would be left behind
+            self.stop()
+            raise
+
+        logger.info(f"Browser gestartet (headless={self.headless}, 1920x1080)")
+
+    def _oeffne_browser(self):
         self.browser = self.playwright.chromium.launch(headless=self.headless)
 
         # Create the browser context with a fixed size
@@ -47,15 +62,18 @@ class DFBScraper:
         )
         self.page = context.new_page()
 
-        logger.info(f"Browser gestartet (headless={self.headless}, 1920x1080)")
-
     def stop(self):
         """Stops the browser"""
-        if self.browser:
-            logger.info("Schließe Browser...")
-            self.browser.close()
-            self.playwright.stop()
-            logger.info("Browser geschlossen")
+        try:
+            if self.browser:
+                logger.info("Schließe Browser...")
+                self.browser.close()
+                logger.info("Browser geschlossen")
+        finally:
+            self.browser = None
+            if self.playwright:
+                self.playwright.stop()
+                self.playwright = None
 
     def open_dfbnet(self):
         """Opens the DFB.net start page"""
@@ -121,7 +139,7 @@ class DFBScraper:
                         self.page.wait_for_timeout(3000)
                         logger.info("Anmelden-Button geklickt")
                         return
-                except:
+                except Exception:
                     continue
 
             logger.error("Anmelden-Button mit keinem Selektor gefunden")
@@ -162,6 +180,14 @@ class DFBScraper:
             logger.info("Warte auf Antwort vom Server...")
             self.page.wait_for_timeout(10000)
 
+            # The login server is slow at times. Anything not decided yet gets more
+            # time - otherwise a sluggish evening would count as a wrong password,
+            # and the user would be asked to enter a correct one again.
+            for _ in range(LOGIN_NACHFRIST_SEKUNDEN):
+                if "auth.dfbnet.org" not in self.page.url or self._login_fehlertext():
+                    break
+                self.page.wait_for_timeout(1000)
+
             # Check several indicators for a successful login
             current_url = self.page.url
             logger.info(f"Aktuelle URL nach Login: {current_url}")
@@ -172,22 +198,13 @@ class DFBScraper:
                 return
 
             # Check 2: is there an error message?
-            try:
-                error_message = self.page.locator('.alert-error, .error, [class*="error"]').first
-                if error_message.is_visible(timeout=2000):
-                    error_text = error_message.inner_text()
-                    logger.error(f"Login-Fehler: {error_text}")
-                    # CHANGED: raise a specific exception
-                    raise DFBCredentialsInvalidError(f"DFBnet meldet: {error_text}")
-            except DFBCredentialsInvalidError:
-                raise  # Re-raise
-            except:
-                pass
+            if error_text := self._login_fehlertext():
+                logger.error(f"Login-Fehler: {error_text}")
+                raise DFBCredentialsInvalidError(f"DFBnet meldet: {error_text}")
 
             # Check 3: is the login form still visible?
             if self.page.locator('input[type="password"]').is_visible(timeout=3000):
                 logger.error("Login fehlgeschlagen - Login-Formular noch sichtbar")
-                # CHANGED: raise a specific exception
                 raise DFBCredentialsInvalidError()
 
             # If we get here, the login was successful
@@ -198,6 +215,14 @@ class DFBScraper:
         except Exception as e:
             logger.error(f"Fehler beim Login: {e}")
             raise
+
+    def _login_fehlertext(self) -> str:
+        """The error message on the login page, empty if there is none."""
+        try:
+            error_message = self.page.locator('.alert-error, .error, [class*="error"]').first
+            return error_message.inner_text() if error_message.is_visible() else ""
+        except Exception:
+            return ""
 
     def open_menu_if_needed(self):
         """Opens the menu if it is still closed"""
@@ -216,7 +241,7 @@ class DFBScraper:
             else:
                 logger.info("Menü-Button nicht sichtbar - Menü bereits offen")
 
-        except Exception as e:
+        except Exception:
             logger.info("Menü-Button nicht gefunden - Menü wahrscheinlich bereits offen")
             # Do not raise an error, as this is normal on large screens
 

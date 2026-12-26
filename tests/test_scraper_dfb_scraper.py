@@ -225,6 +225,20 @@ class TestLogin:
         assert fehler.value.details == "DFBnet meldet: Benutzerkennung oder Passwort ungueltig"
         assert fehler.value.status_code == 401
 
+    def test_langsame_weiterleitung_ist_kein_falsches_passwort(self):
+        seite = login_seite("https://auth.dfbnet.org/login", formular_sichtbar=True)
+        warten = seite.wait_for_timeout
+
+        def weiter_nach_fuenfzehn_sekunden(ms):
+            warten(ms)
+            if sum(seite.pausen) >= 15_000:
+                seite.url = "https://www.dfbnet.org/spielplus/start"
+
+        seite.wait_for_timeout = weiter_nach_fuenfzehn_sekunden
+        scraper_mit(seite, username="test-kennung", password="test-passwort").login()
+
+        assert sum(seite.pausen) == 15_000
+
     def test_formular_noch_sichtbar(self):
         seite = login_seite("https://auth.dfbnet.org/login", formular_sichtbar=True)
         scraper = scraper_mit(seite, username="test-kennung", password="falsch")
