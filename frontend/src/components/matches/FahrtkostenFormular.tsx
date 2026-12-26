@@ -6,7 +6,7 @@ import {formatEuro} from '@/lib/spielberichte';
 
 const EURO_JE_KM = 0.3;
 
-/** What the user fills in themselves stands there in pen blue */
+/** Figures of equal width, so that the kilometres line up */
 const eingabeClass = 'tabular-nums';
 
 export function FahrtkostenFormular({matchId, fahrtkosten}: {matchId: number; fahrtkosten: Fahrtkosten}) {

@@ -18,8 +18,6 @@ export interface Figur {
     team: 0 | 1 | 2;
     torwart?: boolean;
     rolle?: CrewRolle;
-    /** Distance covered - drives the stride */
-    weg: number;
     grund: {x: number; y: number};
     versatz: number;
 }
@@ -70,7 +68,7 @@ const abstand = (a: {x: number; y: number}, b: {x: number; y: number}) => Math.h
 
 export function neuesSpiel(saat = 11): Spiel {
     const figur = (x: number, y: number, team: Figur['team'], teil: Partial<Figur> = {}): Figur => ({
-        x, y, vx: 0, vy: 0, team, weg: 0, grund: {x, y}, versatz: x * 1.7 + y, ...teil,
+        x, y, vx: 0, vy: 0, team, grund: {x, y}, versatz: x * 1.7 + y, ...teil,
     });
     const figuren = [
         ...AUFSTELLUNG.map(([x, y], i) => figur(x, y, 0, {torwart: i === 0})),
@@ -156,9 +154,10 @@ function bewegeBall(spiel: Spiel, dt: number) {
     if (spiel.foul || spiel.traeger < 0) return;
 
     const traeger = figuren[spiel.traeger];
-    const tempo = Math.hypot(traeger.vx, traeger.vy) || 1;
-    ball.x += (traeger.x + (traeger.vx / tempo) * 0.8 - ball.x) * Math.min(1, dt * 12);
-    ball.y += (traeger.y + (traeger.vy / tempo) * 0.8 - ball.y) * Math.min(1, dt * 12);
+    // Ahead of the player while running; close when standing, or it would jitter around the feet
+    const vorlage = 0.8 / Math.max(2.5, Math.hypot(traeger.vx, traeger.vy));
+    ball.x += (traeger.x + traeger.vx * vorlage - ball.x) * Math.min(1, dt * 7);
+    ball.y += (traeger.y + traeger.vy * vorlage - ball.y) * Math.min(1, dt * 7);
     ball.h = 0;
     spiel.ballzeit -= dt;
     if (spiel.ballzeit > 0) return;
@@ -212,6 +211,8 @@ function ziel(spiel: Spiel, i: number): {x: number; y: number; tempo: number} {
     const richtung = f.team === 0 ? 1 : -1;
     if (f.torwart) {
         const tor = f.team === 0 ? 0 : LAENGE;
+        // With the ball in his hands he stays where he is
+        if (spiel.traeger === i) return {x: f.x, y: f.y, tempo: 0};
         if (spiel.flug?.empfaenger === i) return {...spiel.flug.nach, tempo: 8};
         return {x: tor + richtung * (3 + Math.abs(ball.x - tor) * 0.08), y: 34 + (ball.y - 34) * 0.18, tempo: 5};
     }
@@ -248,7 +249,6 @@ export function schritt(spiel: Spiel, dt: number) {
         f.vy += ((d ? dy / d : 0) * tempo - f.vy) * zug;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
-        f.weg += Math.hypot(f.vx, f.vy) * dt;
     });
 
     if (spiel.foul) {

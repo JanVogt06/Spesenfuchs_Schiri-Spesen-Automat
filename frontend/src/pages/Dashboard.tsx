@@ -25,23 +25,21 @@ function klasseText(match: MatchData): string {
 }
 
 /** Camera of the stage: the crew on the right, the text on the left stands clear */
-const KAMERA = {horizont: 0.4, mitte: 0.66, ausschnitt: 74};
+const KAMERA = {horizont: 0.3, mitte: 0.66, ausschnitt: 104, folgen: 0.55};
 /** On phones the match is played below the text */
-const KAMERA_SCHMAL = {horizont: 0.64, mitte: 0.5, ausschnitt: 66};
+const KAMERA_SCHMAL = {horizont: 0.62, mitte: 0.5, ausschnitt: 104, folgen: 0.8};
 
-/** The stadium the page opens with; the boards show the next match */
+/** The stadium the page opens with: the own place on the crew in the next match glows */
 function Buehne({match, children}: {match?: MatchData; children: ReactNode}) {
-    const {heim_team: heim, gast_team: gast} = match?.spiel_info ?? {};
     return (
         <div className="auf-platz relative isolate -mt-14 overflow-hidden bg-(--platz) lg:-mt-16">
             <Stadion
                 className="-z-10"
                 kamera={KAMERA}
                 schmal={KAMERA_SCHMAL}
-                bande={heim && gast ? `${heim} – ${gast}` : undefined}
                 ich={match?._eigene_rolle ?? undefined}
             />
-            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(4_17_11/0.85),rgb(4_17_11/0.4)_55%,transparent_68%)] lg:bg-[linear-gradient(to_right,rgb(4_17_11/0.94),rgb(4_17_11/0.72)_34%,transparent_62%)]"/>
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(3_11_7/0.8),transparent_66%)] lg:bg-[linear-gradient(to_right,rgb(3_11_7/0.95),rgb(3_11_7/0.72)_34%,transparent_60%)]"/>
             <div className="app-rahmen flex min-h-[43rem] flex-col pt-24 pb-24 lg:min-h-[35rem] lg:justify-center lg:pt-20">
                 {children}
             </div>
