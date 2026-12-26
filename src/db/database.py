@@ -2,6 +2,7 @@
 Database module - SQLite database for users and sessions
 """
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from datetime import datetime, timedelta, UTC
 from typing import Dict, List, Optional
@@ -68,19 +69,13 @@ def create_user(email: str, password_hash: str) -> int:
     Returns:
             User ID
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        INSERT INTO users (email, password_hash, created_at)
-        VALUES (?, ?, ?)
-    """, (email, password_hash, datetime.now(UTC).isoformat()))
-
-    user_id = cursor.lastrowid
-    conn.commit()
-    conn.close()
-
-    return user_id
+    with closing(get_connection()) as conn:
+        cursor = conn.execute("""
+            INSERT INTO users (email, password_hash, created_at)
+            VALUES (?, ?, ?)
+        """, (email, password_hash, datetime.now(UTC).isoformat()))
+        conn.commit()
+        return cursor.lastrowid
 
 
 def get_user_by_email(email: str) -> Optional[Dict]:
@@ -90,39 +85,25 @@ def get_user_by_email(email: str) -> Optional[Dict]:
     Returns:
             User dict or None
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
     # Case hardly ever matters for email addresses. Older
     # databases may still contain the same address in two spellings;
     # then the exactly matching one wins, otherwise the oldest.
-    cursor.execute("""
-        SELECT * FROM users WHERE email = ? COLLATE NOCASE
-        ORDER BY (email = ?) DESC, id
-        LIMIT 1
-    """, (email.strip(), email.strip()))
-    user = cursor.fetchone()
+    with closing(get_connection()) as conn:
+        user = conn.execute("""
+            SELECT * FROM users WHERE email = ? COLLATE NOCASE
+            ORDER BY (email = ?) DESC, id
+            LIMIT 1
+        """, (email.strip(), email.strip())).fetchone()
 
-    conn.close()
-
-    if user:
-        return dict(user)
-    return None
+    return dict(user) if user else None
 
 
 def get_user_by_id(user_id: int) -> Optional[Dict]:
     """Finds a user by ID"""
-    conn = get_connection()
-    cursor = conn.cursor()
+    with closing(get_connection()) as conn:
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
-    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
-    user = cursor.fetchone()
-
-    conn.close()
-
-    if user:
-        return dict(user)
-    return None
+    return dict(user) if user else None
 
 
 def get_all_users() -> List[Dict]:
@@ -132,15 +113,8 @@ def get_all_users() -> List[Dict]:
     Returns:
             List of user dicts
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT * FROM users")
-    users = [dict(row) for row in cursor.fetchall()]
-
-    conn.close()
-
-    return users
+    with closing(get_connection()) as conn:
+        return [dict(row) for row in conn.execute("SELECT * FROM users")]
 
 
 def update_dfb_credentials(user_id: int, encrypted_username: str, encrypted_password: str):
@@ -152,20 +126,16 @@ def update_dfb_credentials(user_id: int, encrypted_username: str, encrypted_pass
             encrypted_username: Encrypted username
             encrypted_password: Encrypted password
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
     # New credentials are unverified - an old rejection notice
     # no longer applies to them.
-    cursor.execute("""
-        UPDATE users 
-        SET dfb_username_encrypted = ?, dfb_password_encrypted = ?,
-            dfb_login_abgelehnt_seit = NULL
-        WHERE id = ?
-    """, (encrypted_username, encrypted_password, user_id))
-
-    conn.commit()
-    conn.close()
+    with closing(get_connection()) as conn:
+        conn.execute("""
+            UPDATE users
+            SET dfb_username_encrypted = ?, dfb_password_encrypted = ?,
+                dfb_login_abgelehnt_seit = NULL
+            WHERE id = ?
+        """, (encrypted_username, encrypted_password, user_id))
+        conn.commit()
 
 
 def get_dfb_credentials(user_id: int) -> Optional[Dict]:
@@ -175,17 +145,12 @@ def get_dfb_credentials(user_id: int) -> Optional[Dict]:
     Returns:
             Dict with dfb_username_encrypted and dfb_password_encrypted, or None
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT dfb_username_encrypted, dfb_password_encrypted 
-        FROM users 
-        WHERE id = ?
-    """, (user_id,))
-
-    result = cursor.fetchone()
-    conn.close()
+    with closing(get_connection()) as conn:
+        result = conn.execute("""
+            SELECT dfb_username_encrypted, dfb_password_encrypted
+            FROM users
+            WHERE id = ?
+        """, (user_id,)).fetchone()
 
     if result and result['dfb_username_encrypted'] and result['dfb_password_encrypted']:
         return dict(result)
@@ -199,69 +164,43 @@ def dfb_login_abgelehnt(user_id: int) -> None:
     The first point in time is kept: every further night with the same
     error changes nothing about since when no data has been arriving.
     """
-    conn = get_connection()
-
-    try:
+    with closing(get_connection()) as conn:
         conn.execute("""
             UPDATE users SET dfb_login_abgelehnt_seit = COALESCE(dfb_login_abgelehnt_seit, ?)
             WHERE id = ?
         """, (datetime.now(UTC).isoformat(), user_id))
         conn.commit()
-    finally:
-        conn.close()
 
 
 def dfb_login_angenommen(user_id: int) -> None:
     """DFBnet has accepted the credentials - an old notice resolves itself."""
-    conn = get_connection()
-
-    try:
+    with closing(get_connection()) as conn:
         conn.execute(
             "UPDATE users SET dfb_login_abgelehnt_seit = NULL WHERE id = ?", (user_id,)
         )
         conn.commit()
-    finally:
-        conn.close()
 
 
-def update_user_password(user_id: int, password_hash: str) -> bool:
-    """
-    Updates a user's password.
-
-    Args:
-            user_id: ID of the user
-            password_hash: New password hash
-
-    Returns:
-            True if successful
-    """
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
+def update_user_password(user_id: int, password_hash: str) -> None:
+    """Replaces the stored hash of a user's password."""
+    with closing(get_connection()) as conn:
+        conn.execute(
             "UPDATE users SET password_hash = ? WHERE id = ?",
             (password_hash, user_id)
         )
         conn.commit()
-        return True
-    finally:
-        conn.close()
+
 
 # ===== LOGIN LOG FUNCTIONS =====
 
 def log_login(user_id: int) -> None:
     """Records a successful login (for usage statistics)"""
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        "INSERT INTO login_log (user_id, logged_in_at) VALUES (?, ?)",
-        (user_id, datetime.now(UTC).isoformat())
-    )
-
-    conn.commit()
-    conn.close()
+    with closing(get_connection()) as conn:
+        conn.execute(
+            "INSERT INTO login_log (user_id, logged_in_at) VALUES (?, ?)",
+            (user_id, datetime.now(UTC).isoformat())
+        )
+        conn.commit()
 
 
 def log_download(user_id: int, filename: str, file_type: str,
@@ -272,16 +211,12 @@ def log_download(user_id: int, filename: str, file_type: str,
     Downloads are attached to a match; session_id only exists for the
     legacy endpoints, as long as those exist.
     """
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        INSERT INTO download_log (user_id, match_id, session_id, filename, file_type, downloaded_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (user_id, match_id, session_id, filename, file_type, datetime.now(UTC).isoformat()))
-
-    conn.commit()
-    conn.close()
+    with closing(get_connection()) as conn:
+        conn.execute("""
+            INSERT INTO download_log (user_id, match_id, session_id, filename, file_type, downloaded_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (user_id, match_id, session_id, filename, file_type, datetime.now(UTC).isoformat()))
+        conn.commit()
 
 
 def log_spielbericht(user_id: int, spielbericht_id: int, aktion: str,
@@ -311,15 +246,5 @@ def log_spielbericht(user_id: int, spielbericht_id: int, aktion: str,
             VALUES (?, ?, ?, ?, ?, ?)
         """, (user_id, spielbericht_id, dokument_id, aktion, quelle, jetzt.isoformat()))
         conn.commit()
-    finally:
-        conn.close()
-
-
-def count_downloads() -> int:
-    """Total number of all downloads - for the number on the start page."""
-    conn = get_connection()
-
-    try:
-        return conn.execute("SELECT COUNT(*) AS n FROM download_log").fetchone()["n"] or 0
     finally:
         conn.close()

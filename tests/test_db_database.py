@@ -5,7 +5,6 @@ import pytest
 
 import db.database as database
 from db.database import (
-    count_downloads,
     create_user,
     get_all_users,
     get_dfb_credentials,
@@ -73,7 +72,7 @@ class TestNutzer:
         assert sorted(u["id"] for u in get_all_users()) == [a, b]
 
     def test_passwort_aendern(self, user):
-        assert update_user_password(user["id"], "neuer-hash") is True
+        update_user_password(user["id"], "neuer-hash")
         assert get_user_by_id(user["id"])["password_hash"] == "neuer-hash"
 
     def test_passwort_aendern_trifft_nur_einen(self, user):
@@ -122,14 +121,6 @@ class TestProtokolle:
     def test_download_altlast_session(self, user):
         log_download(user["id"], "alt.pdf", "pdf", session_id="session_x")
         assert _zeilen("download_log")[0]["session_id"] == "session_x"
-
-    def test_count_downloads(self, user):
-        assert count_downloads() == 0
-        anderer = create_user("b@example.org", "x")
-        log_download(user["id"], "a.docx", "docx", match_id=1)
-        log_download(anderer, "b.docx", "docx", match_id=1)
-        log_download(user["id"], "c.zip", "zip")
-        assert count_downloads() == 3
 
 
 class TestSpielberichtLog:

@@ -498,6 +498,10 @@ def set_official_expenses(match_id: int, expenses: Dict[str, Optional[float]]) -
     now = datetime.now(UTC).isoformat()
 
     try:
+        # IMMEDIATE: a partial update reads the other half of the pair first, two
+        # requests at once must not overwrite each other's value
+        conn.execute("BEGIN IMMEDIATE")
+
         for rolle, seq, prefix in FORM_ROLES:
             km_key, oevm_key = f"{prefix}_km", f"{prefix}_oevm"
             if km_key not in expenses and oevm_key not in expenses:
