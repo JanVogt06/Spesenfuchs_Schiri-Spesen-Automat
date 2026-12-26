@@ -145,6 +145,20 @@ class TestListe:
         assert [m["spiel_info"]["heim_team"] for m in eigene] == ["FC Meins"]
         assert [m["spiel_info"]["heim_team"] for m in fremde] == ["FC Fremd"]
 
+    def test_eigene_rolle_aus_der_ansetzung(self, client, user, auth_header):
+        gespann = [{"rolle": "SR", "name": "Anna Eins"}, {"rolle": "SRA 1", "name": "Ben Zwei", "selbst": True}]
+        spiele_anlegen(user["id"], spiel(schiedsrichter=gespann))
+
+        (eintrag,) = client.get("/api/matches", headers=auth_header).json()
+        assert eintrag["_eigene_rolle"] == "SRA 1"
+
+    def test_eigene_rolle_bleibt_offen_wenn_sie_nicht_erkennbar_ist(self, client, user, auth_header):
+        gespann = [{"rolle": "SR", "name": "Anna Eins"}, {"rolle": "SRA 1", "name": "Ben Zwei"}]
+        spiele_anlegen(user["id"], spiel(schiedsrichter=gespann))
+
+        (eintrag,) = client.get("/api/matches", headers=auth_header).json()
+        assert eintrag["_eigene_rolle"] is None
+
     def test_zurueckgezogenes_spiel(self, client, user, auth_header):
         # Relative to today: only matches that are still ahead count as withdrawn here
         in_zehn_tagen = (date.today() + timedelta(days=10)).isoformat()

@@ -11,6 +11,7 @@ from api.auth import get_current_user
 from core.errors import NotFoundError
 from db.matches import get_match, get_matches_for_user, set_official_expenses
 from db.spielberichte import Zuordnung, get_index, kurzinfo
+from db.stammdaten import get_stammdaten
 from generator.spesen_calculator import (
     FREUNDSCHAFTSSPIEL,
     POKALSPIEL,
@@ -19,7 +20,7 @@ from generator.spesen_calculator import (
     format_spesen,
     wettbewerbsart,
 )
-from utils.eigene_spiele import wohnadresse
+from utils.eigene_spiele import eigene_person, wohnadresse
 from utils.fahrten import vorschlaege_fuer_spiel
 from utils.geocoder import GeocoderNichtErreichbar, geocode
 from utils.match_utils import generate_filename_from_match
@@ -120,9 +121,12 @@ def get_all_user_matches(current_user: dict = Depends(get_current_user)):
     """
     matches = get_matches_for_user(current_user['id'])
     zuordnung = Zuordnung(get_index(current_user['id']))
+    eigener_name = (get_stammdaten(current_user['id']) or {}).get('name_vorname') or ""
 
     for match in matches:
         _aufbereitet(match)
+        # None if it cannot be told which person in the crew the user is
+        match['_eigene_rolle'] = (eigene_person(match, eigener_name) or {}).get('rolle')
         info = match.get('spiel_info') or {}
         # A withdrawn match was not refereed - it has no report
         match['_spielbericht'] = None if match.get('missing_since') else kurzinfo(zuordnung.finde(
