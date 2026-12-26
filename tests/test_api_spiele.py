@@ -6,7 +6,7 @@ scrape. DOCX and XLSX are really rendered; only the PDF conversion
 (LibreOffice) and the geocoder (Nominatim) are replaced.
 """
 import zipfile
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from urllib.parse import unquote
 
@@ -146,7 +146,9 @@ class TestListe:
         assert [m["spiel_info"]["heim_team"] for m in fremde] == ["FC Fremd"]
 
     def test_zurueckgezogenes_spiel(self, client, user, auth_header):
-        spiele_anlegen(user["id"], spiel(heim="FC Weg", tag="2026-12-05"), spiel(heim="FC Bleibt"))
+        # Relative to today: only matches that are still ahead count as withdrawn here
+        in_zehn_tagen = (date.today() + timedelta(days=10)).isoformat()
+        spiele_anlegen(user["id"], spiel(heim="FC Weg", tag=in_zehn_tagen), spiel(heim="FC Bleibt"))
         # The next scrape no longer knows the future match
         spiele_anlegen(user["id"], spiel(heim="FC Bleibt"))
 
