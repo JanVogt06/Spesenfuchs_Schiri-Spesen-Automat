@@ -35,7 +35,7 @@ export function DfbLoginHinweis({abgelehntSeit}: {abgelehntSeit: string}) {
     return (
         <div
             role="alert"
-            className="mb-6 flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/8 p-4 sm:flex-row sm:items-center sm:gap-4"
+            className="mb-6 flex flex-col gap-3 rounded-lg border border-destructive/40 bg-[color-mix(in_oklab,var(--destructive)_10%,var(--card))] p-4 sm:flex-row sm:items-center sm:gap-4"
         >
             <KeyRound className="size-6 shrink-0 text-destructive"/>
             <div className="min-w-0 flex-1">

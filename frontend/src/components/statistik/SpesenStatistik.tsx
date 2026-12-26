@@ -21,9 +21,9 @@ interface SpesenStatistikProps {
 function Kennzahl({label, wert, zusatz}: {label: string; wert: string; zusatz?: string}) {
     return (
         <div className="min-w-0">
-            <p className="text-sm font-semibold">{label}</p>
-            <p className="mt-1 text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-3xl">{wert}</p>
-            {zusatz && <p className="mt-1 text-sm text-muted-foreground">{zusatz}</p>}
+            <p className="text-sm font-medium">{label}</p>
+            <p className="mt-1.5 font-display text-[1.7rem] leading-none font-extrabold whitespace-nowrap tabular-nums sm:text-[2.6rem]">{wert}</p>
+            {zusatz && <p className="mt-2 text-sm text-muted-foreground">{zusatz}</p>}
         </div>
     );
 }
@@ -66,11 +66,11 @@ function MonatsZeile({monat, maximum}: {monat: StatistikMonat; maximum: number})
     return (
         <li className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm" title={beschreibung}>
             <span className="text-muted-foreground">{monatsName(monat.monat)}</span>
-            <span className="flex h-4 min-w-0 gap-[2px]" aria-hidden="true">
+            <span className="flex h-6 min-w-0 gap-[2px]" aria-hidden="true">
                 {teile.map((teil) => (
                     <span
                         key={teil.name}
-                        className="h-full"
+                        className="h-full last:rounded-r-xs"
                         style={{...teil.stil, width: `${(teil.wert / maximum) * 100}%`}}
                     />
                 ))}
@@ -151,8 +151,8 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
         const fahrt = daten.fahrtkosten;
         const maximum = Math.max(...daten.monate.map(summe), 0.01);
         inhalt = (
-            <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="space-y-7">
+                <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
                     <Kennzahl
                         label="Spesen"
                         wert={formatEuro(daten.spesen)}
@@ -173,7 +173,7 @@ export function SpesenStatistik({saison, onGeladen}: SpesenStatistikProps) {
                 {daten.monate.length > 0 && (
                     <div className="space-y-2">
                         <Legende/>
-                        <ul className="space-y-1.5">
+                        <ul className="space-y-2">
                             {daten.monate.map((monat) => (
                                 <MonatsZeile key={monat.monat} monat={monat} maximum={maximum}/>
                             ))}

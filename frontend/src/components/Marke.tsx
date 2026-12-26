@@ -20,7 +20,7 @@ export function Marke({className}: {className?: string}) {
             <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
                 <Pfeife className="size-4.5"/>
             </span>
-            <span className="text-lg leading-none font-semibold tracking-tight">Spesenfuchs</span>
+            <span className="font-display text-lg leading-none font-extrabold">Spesenfuchs</span>
         </span>
     );
 }

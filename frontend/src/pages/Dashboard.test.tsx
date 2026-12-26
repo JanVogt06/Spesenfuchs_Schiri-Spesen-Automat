@@ -60,10 +60,13 @@ interface Stand {
     saisons?: unknown[] | Error;
     saison?: SaisonDetails | Error;
     run?: ScrapeRun;
+    /** Further routes; without them expenses and grades are not available */
+    weitere?: Record<string, unknown>;
 }
 
-function zeige({matches = [], saisons = [{saison: '26/27'}], saison = SAISON, run = {status: 'idle', progress: null}}: Stand = {}) {
+function zeige({matches = [], saisons = [{saison: '26/27'}], saison = SAISON, run = {status: 'idle', progress: null}, weitere = {}}: Stand = {}) {
     getRouten({
+        ...weitere,
         '/api/matches': matches,
         '/api/saison': saisons,
         '/api/saison/26/27': saison,
@@ -178,10 +181,9 @@ describe('DashboardPage - Zahlen der Saison', () => {
         zeige();
         await geladen();
 
-        const karten = karte('Saison 26/27');
-        expect(karten.getByTitle('7 Gelbe Karten')).toBeInTheDocument();
-        expect(karten.getByTitle('1 Gelb-Rote Karten')).toBeInTheDocument();
-        expect(karten.getByTitle('1 Rote Karten')).toBeInTheDocument();
+        expect(screen.getByTitle('7 Gelbe Karten')).toBeInTheDocument();
+        expect(screen.getByTitle('1 Gelb-Rote Karten')).toBeInTheDocument();
+        expect(screen.getByTitle('1 Rote Karten')).toBeInTheDocument();
     });
 
     it('zeigt ohne Spiele in der Saison keinen Schnitt', async () => {
@@ -190,6 +192,33 @@ describe('DashboardPage - Zahlen der Saison', () => {
 
         expect(zahl('Spiele')).toBe('0');
         expect(zahl('Karten je Spiel')).toBe('–');
+    });
+});
+
+describe('DashboardPage - Spesen und Noten', () => {
+    it('zeigt beide, sobald sie geladen sind', async () => {
+        zeige({weitere: {
+            '/api/statistik': {
+                spiele: 4, gesamt: 212.4, fahrtkosten: {geschaetzt: 0},
+                monate: [{monat: '2026-09', spiele: 4, spesen: 120, fahrt_erfasst: 92.4, fahrt_geschaetzt: 0}],
+            },
+            '/api/beobachtungen': {
+                schiedsrichter_seit: null, saisons: [],
+                beobachtungen: [{id: 1, quelle: 'herren', saison: '26/27', rolle: 'SR', note: 241}, {id: 2, quelle: 'herren', saison: '26/27', rolle: 'SR', note: 240}],
+            },
+        }});
+        await geladen();
+
+        await waitFor(() => expect(zahl('Spesen und Fahrt')).toBe('212 €'));
+        expect(zahl('Note als SR')).toBe('240,5');
+    });
+
+    it('kommt ohne sie aus', async () => {
+        zeige();
+        await geladen();
+
+        expect(screen.queryByText('Spesen und Fahrt')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Note als/)).not.toBeInTheDocument();
     });
 });
 

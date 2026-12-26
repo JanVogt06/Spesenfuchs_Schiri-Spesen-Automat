@@ -2,7 +2,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Laden, Meldung} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
-import {Card, CardContent} from '@/components/ui/card';
+import {SpielfeldEbene} from '@/components/Spielfeld';
 import {Abschnitt, Zwischentitel} from '@/components/Abschnitt';
 import {Karte, type Kartenart} from '@/components/Karten';
 import {Separator} from '@/components/ui/separator';
@@ -186,6 +186,63 @@ function DokumentZeile({berichtId, dokument}: {berichtId: number; dokument: Spie
     );
 }
 
+/** Teams and result on the pitch, below it what DFBnet recorded about the match */
+function Anzeigetafel({bericht, zurueck}: {bericht: Spielbericht; zurueck: ReactNode}) {
+    const d = bericht.daten;
+    const nachspiel = [d.nachspielzeit.h1, d.nachspielzeit.h2, d.nachspielzeit.v1, d.nachspielzeit.v2]
+        .filter((n) => n !== null && n !== undefined);
+    const mannschaft = 'font-display text-base leading-tight font-extrabold break-words sm:text-4xl';
+
+    return (
+        <div className="platz auf-platz relative isolate -mt-14 overflow-hidden lg:-mt-16">
+            <SpielfeldEbene className="-z-10 h-full"/>
+            <div className="app-rahmen pt-18 pb-26 lg:pt-21">
+                {zurueck}
+                <p className="mt-6 text-center break-words text-muted-foreground">
+                    {formatDatum(bericht.datum)}{bericht.uhrzeit && `, ${bericht.uhrzeit}`}
+                    {bericht.gruppe && ` · ${bericht.gruppe}`}
+                </p>
+                <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-10">
+                    <p className={cn(mannschaft, 'text-right')}>{bericht.heim || d.heim}</p>
+                    <p className="rounded-lg border bg-black/45 px-4 py-3 font-display text-4xl leading-none font-extrabold tabular-nums backdrop-blur-sm sm:px-8 sm:py-5 sm:text-7xl">
+                        {d.ergebnis.endstand || bericht.ergebnis || '–'}
+                    </p>
+                    <p className={mannschaft}>{bericht.gast || d.gast}</p>
+                </div>
+                {(d.ergebnis.halbzeit || d.ergebnis.wertung || d.ergebnis.verlaengerung) && (
+                    <p className="mt-3 text-center text-sm text-muted-foreground">
+                        {[
+                            d.ergebnis.halbzeit && `HZ ${d.ergebnis.halbzeit}`,
+                            d.ergebnis.verlaengerung && `n.V. ${d.ergebnis.verlaengerung}`,
+                            d.ergebnis.wertung,
+                            d.ergebnis.abbruch_minute !== null && `Abbruch ${d.ergebnis.abbruch_minute}'`,
+                        ].filter(Boolean).join(' · ')}
+                    </p>
+                )}
+                <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1 text-center text-sm text-muted-foreground">
+                    {d.spielkennung && <span>Spielkennung {d.spielkennung}</span>}
+                    {d.beginn && (
+                        <span>
+                            Anstoß {uhrzeitAus(d.beginn)}
+                            {d.ende && ` · Ende ${uhrzeitAus(d.ende)}`}
+                        </span>
+                    )}
+                    {nachspiel.length > 0 && <span>Nachspielzeit {nachspiel.map((n) => `+${n}`).join(' / ')}</span>}
+                    {d.zuschauer !== null && <span>{d.zuschauer.toLocaleString('de-DE')} Zuschauer</span>}
+                    {d.spielstaette.name && (
+                        <span className="break-words">
+                            {d.spielstaette.name}
+                            {d.spielstaette.strasse && `, ${d.spielstaette.strasse}`}
+                            {d.spielstaette.ort && `, ${d.spielstaette.ort}`}
+                            {d.spielstaette.belag && ` · ${d.spielstaette.belag}`}
+                        </span>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export function SpielberichtPage() {
     const {id} = useParams();
     const [suche] = useSearchParams();
@@ -205,7 +262,7 @@ export function SpielberichtPage() {
     }, [id, von]);
 
     const zurueck = (
-        <Button variant="ghost" size="sm" className="-ml-2 mb-3 text-muted-foreground" onClick={() => navigate(-1)}>
+        <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground" onClick={() => navigate(-1)}>
             <ArrowLeft className="size-4"/>
             Zurück
         </Button>
@@ -213,7 +270,7 @@ export function SpielberichtPage() {
 
     if (fehler) {
         return (
-            <AppShell>
+            <AppShell titel="Spielbericht">
                 {zurueck}
                 <Meldung art="fehler">{fehler}</Meldung>
             </AppShell>
@@ -222,74 +279,20 @@ export function SpielberichtPage() {
 
     if (!bericht) {
         return (
-            <AppShell>
+            <AppShell titel="Spielbericht">
                 <Laden>Lade Spielbericht...</Laden>
             </AppShell>
         );
     }
 
     const d = bericht.daten;
-    const ergebnis = d.ergebnis.endstand || bericht.ergebnis || '–';
     const kostenGesamt = (d.kosten.fahrtkosten ?? 0) + (d.kosten.spesen ?? 0);
     const hatKosten = d.kosten.fahrtkosten !== null || d.kosten.spesen !== null;
-    const nachspiel = [d.nachspielzeit.h1, d.nachspielzeit.h2, d.nachspielzeit.v1, d.nachspielzeit.v2];
     const v = d.vorkommnisse;
 
     return (
-        <AppShell>
-            {zurueck}
-
+        <AppShell titel="Spielbericht" buehne={<Anzeigetafel bericht={bericht} zurueck={zurueck}/>}>
             <div className="space-y-4">
-                {/* Header */}
-                <Card className="gap-0 py-0">
-                    <CardContent className="space-y-3 p-4 sm:p-6">
-                        <p className="text-sm text-muted-foreground break-words">
-                            {formatDatum(bericht.datum)}{bericht.uhrzeit && `, ${bericht.uhrzeit}`}
-                            {bericht.gruppe && ` · ${bericht.gruppe}`}
-                        </p>
-                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                            <p className="text-lg leading-snug font-semibold tracking-tight break-words sm:text-2xl">{bericht.heim || d.heim}</p>
-                            <div className="text-center">
-                                <p className="text-4xl leading-none font-semibold tracking-tight tabular-nums sm:text-5xl">{ergebnis}</p>
-                                {d.ergebnis.halbzeit && (
-                                    <p className="text-xs text-muted-foreground">HZ {d.ergebnis.halbzeit}</p>
-                                )}
-                            </div>
-                            <p className="text-right text-lg leading-snug font-semibold tracking-tight break-words sm:text-2xl">{bericht.gast || d.gast}</p>
-                        </div>
-                        {(d.ergebnis.wertung || d.ergebnis.verlaengerung) && (
-                            <p className="text-center text-xs text-muted-foreground">
-                                {d.ergebnis.wertung}
-                                {d.ergebnis.verlaengerung && ` · n.V. ${d.ergebnis.verlaengerung}`}
-                                {d.ergebnis.abbruch_minute !== null && ` · Abbruch ${d.ergebnis.abbruch_minute}'`}
-                            </p>
-                        )}
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            {d.spielkennung && <span>Spielkennung {d.spielkennung}</span>}
-                            {d.beginn && (
-                                <span>
-                                    Anstoß {uhrzeitAus(d.beginn)}
-                                    {d.ende && ` · Ende ${uhrzeitAus(d.ende)}`}
-                                </span>
-                            )}
-                            {nachspiel.some((n) => n !== null && n !== undefined) && (
-                                <span>
-                                    Nachspielzeit {nachspiel.filter((n) => n !== null && n !== undefined).map((n) => `+${n}`).join(' / ')}
-                                </span>
-                            )}
-                            {d.zuschauer !== null && <span>{d.zuschauer.toLocaleString('de-DE')} Zuschauer</span>}
-                        </div>
-                        {d.spielstaette.name && (
-                            <p className="text-sm break-words text-muted-foreground">
-                                {d.spielstaette.name}
-                                {d.spielstaette.strasse && `, ${d.spielstaette.strasse}`}
-                                {d.spielstaette.ort && `, ${d.spielstaette.ort}`}
-                                {d.spielstaette.belag && ` · ${d.spielstaette.belag}`}
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
-
                 <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
                     <Abschnitt
                         titel="Spielverlauf"

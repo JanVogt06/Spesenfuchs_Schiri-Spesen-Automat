@@ -3,9 +3,9 @@ import {CircleAlert, CircleCheck, Info, Loader2} from 'lucide-react';
 import {cn} from '@/lib/utils';
 
 const ARTEN = {
-    fehler: {icon: CircleAlert, flaeche: 'bg-destructive/8', farbe: 'text-destructive'},
+    fehler: {icon: CircleAlert, flaeche: 'bg-[color-mix(in_oklab,var(--destructive)_10%,var(--card))]', farbe: 'text-destructive'},
     laeuft: {icon: Loader2, flaeche: 'bg-secondary', farbe: 'text-muted-foreground animate-spin'},
-    erfolg: {icon: CircleCheck, flaeche: 'bg-success/8', farbe: 'text-success'},
+    erfolg: {icon: CircleCheck, flaeche: 'bg-[color-mix(in_oklab,var(--success)_10%,var(--card))]', farbe: 'text-success'},
     hinweis: {icon: Info, flaeche: 'bg-secondary', farbe: 'text-muted-foreground'},
 } as const;
 
@@ -31,7 +31,7 @@ export function Meldung({art, titel, children, className}: {
 /** While the content of a page is still on its way */
 export function Laden({children}: {children: ReactNode}) {
     return (
-        <p className="flex items-center gap-2.5 py-10 text-sm text-muted-foreground">
+        <p className="flaeche flex items-center gap-2.5 px-5 py-8 text-sm text-muted-foreground">
             <Loader2 className="size-5 animate-spin"/>
             {children}
         </p>

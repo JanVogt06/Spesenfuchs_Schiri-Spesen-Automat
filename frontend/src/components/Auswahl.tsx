@@ -17,10 +17,10 @@ interface AuswahlProps<T> {
     className?: string;
 }
 
-/** One of several, side by side; the chosen one is raised from the track */
+/** One of several, side by side; the chosen one is filled */
 export function Auswahl<T extends string | boolean>({label, eintraege, gewaehlt, onWaehlen, className}: AuswahlProps<T>) {
     return (
-        <div role="group" aria-label={label} className={cn('inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-secondary p-1', className)}>
+        <div role="group" aria-label={label} className={cn('inline-flex max-w-full flex-wrap gap-0.5 rounded-md border bg-card p-1 shadow-(--schatten)', className)}>
             {eintraege.map((eintrag) => {
                 const aktiv = eintrag.wert === gewaehlt;
                 return (
@@ -31,12 +31,12 @@ export function Auswahl<T extends string | boolean>({label, eintraege, gewaehlt,
                         onClick={() => onWaehlen(eintrag.wert)}
                         className={cn(
                             'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-sm font-medium transition-colors sm:min-h-8',
-                            aktiv ? 'bg-card text-foreground shadow-(--schatten) dark:bg-input' : 'text-muted-foreground hover:text-foreground',
+                            aktiv ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                         )}
                     >
                         {eintrag.label}
                         {eintrag.anzahl !== undefined && (
-                            <span className="font-normal tabular-nums opacity-70">{eintrag.anzahl}</span>
+                            <span className="font-normal tabular-nums opacity-80">{eintrag.anzahl}</span>
                         )}
                     </button>
                 );

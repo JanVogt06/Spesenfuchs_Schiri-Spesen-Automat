@@ -11,7 +11,7 @@ const MAX_NACHFRAGEN = 20;
 const NACHFRAGE_MS = 1500;
 
 // Same color as the expenses in the statistics, checked against both surfaces
-const FARBE = {light: {fuellung: '#2e7d4f', ring: '#ffffff'}, dark: {fuellung: '#3fa86e', ring: '#1a1a19'}} as const;
+const FARBE = {light: {fuellung: '#2e7d4f', ring: '#ffffff'}, dark: {fuellung: '#3fa86e', ring: '#0f1d16'}} as const;
 
 interface SpielstaettenKarteProps {
     /** The season selected in the tab - the switcher can narrow down to it */

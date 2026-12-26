@@ -2,7 +2,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronDown} from 'lucide-react';
 import {Marke} from '@/components/Marke';
-import {Spielfeld, SpielfeldEbene} from '@/components/Spielfeld';
+import {Stadion} from '@/components/stadion/Stadion';
 import {Vorschau} from '@/components/landing/Vorschau';
 import {FAIRPLAY, FAQS, FUNKTIONEN, SCHRITTE, SPESENSAETZE} from '@/components/landing/inhalte';
 import {kopfzeile} from '@/components/tabelle';
@@ -18,7 +18,7 @@ const RAHMEN = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
 
 function Kopfzeile({angemeldet}: {angemeldet: boolean}) {
     return (
-        <header className="auf-platz sticky top-0 z-40 bg-(--platz)">
+        <header className="kopfleiste auf-platz sticky top-0 z-40">
             <div className={cn(RAHMEN, 'flex h-16 items-center justify-between gap-3')}>
                 <Link to="/" aria-label="Spesenfuchs, Startseite" className="flex"><Marke/></Link>
                 <nav aria-label="Zugang" className="flex items-center gap-1 sm:gap-2">
@@ -37,6 +37,12 @@ function Kopfzeile({angemeldet}: {angemeldet: boolean}) {
         </header>
     );
 }
+
+/** Horizon low enough that the headline stands in front of the stands, not of the match */
+const KAMERA = {horizont: 0.56};
+const KAMERA_SCHMAL = {horizont: 0.6, ausschnitt: 76};
+/** Close to the touchline, for the end of the page */
+const KAMERA_TIEF = {hoehe: 11, abstand: 17, neigung: 0.2, ausschnitt: 58, horizont: 0.52, mitte: 0.55};
 
 /** Number of recorded matches; nothing is shown until - or unless - it arrives */
 function useErfassteSpiele(): number | null {
@@ -66,27 +72,34 @@ function Hero({angemeldet}: {angemeldet: boolean}) {
     const spiele = useErfassteSpiele();
 
     return (
-        <section className="platz relative isolate overflow-hidden">
-            <SpielfeldEbene className="-z-10 h-3/4"/>
-            <div className={cn(RAHMEN, 'grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-28')}>
-                <div className="auf-platz">
-                    <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight sm:text-[3.4rem]">
-                        Deine <span className="whitespace-nowrap">Schiri-Saison</span>{' '}
+        <>
+            {/* The header lies on top of the stadium, hence the negative margin */}
+            <section className="auf-platz relative isolate -mt-16 flex min-h-[44rem] flex-col overflow-hidden bg-(--platz) sm:h-[min(100svh,60rem)]">
+                <Stadion className="-z-10" kamera={KAMERA} schmal={KAMERA_SCHMAL}/>
+                {/* Keeps the text readable in front of the stands */}
+                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(4_17_11/0.45),rgb(4_17_11/0.62)_22%,rgb(4_17_11/0.5)_40%,transparent_58%)]"/>
+                <div className={cn(RAHMEN, 'pt-28 sm:pt-32')}>
+                    <h1 className="font-display text-[clamp(1.8rem,0.5rem+5.6vw,5.4rem)] leading-[0.98] font-extrabold">
+                        Deine Schiri-Saison{' '}
                         <span className="block">an einem Ort</span>
                     </h1>
-                    <p className="mt-6 max-w-lg text-lg text-muted-foreground">
-                        Ansetzungen, fertige Spesenabrechnungen, Spielberichte, Statistik und Beobachtungen:
-                        Spesenfuchs holt alles aus DFBnet und hält es von allein aktuell.
-                    </p>
-                    <div className="mt-8"><Aufruf angemeldet={angemeldet}/></div>
-                    <p className="mt-5 max-w-lg text-sm text-muted-foreground">
-                        Kostenlos für alle Schiedsrichter in Thüringen.
-                        {spiele !== null && <> Bisher {spiele.toLocaleString('de-DE')} Spiele erfasst.</>}
-                    </p>
+                    <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                        <p className="max-w-xl text-lg text-white/90">
+                            Ansetzungen, fertige Spesenabrechnungen, Spielberichte, Statistik und Beobachtungen:
+                            Spesenfuchs holt alles aus DFBnet und hält es von allein aktuell.
+                        </p>
+                        <div className="shrink-0"><Aufruf angemeldet={angemeldet}/></div>
+                    </div>
                 </div>
+            </section>
+            <section aria-label="Einblick in die Anwendung" className={cn(RAHMEN, 'relative -mt-24 pb-6 sm:-mt-36')}>
                 <Vorschau/>
-            </div>
-        </section>
+                <p className="mt-4 text-sm text-muted-foreground">
+                    Kostenlos für alle Schiedsrichter in Thüringen.
+                    {spiele !== null && <> Bisher {spiele.toLocaleString('de-DE')} Spiele erfasst.</>}
+                </p>
+            </section>
+        </>
     );
 }
 
@@ -95,7 +108,7 @@ function Bereich({titel, text, children, id}: {titel: string; text?: ReactNode; 
         <section aria-labelledby={id} className={RAHMEN}>
             <div className="grid gap-x-16 gap-y-8 border-t py-14 sm:py-20 lg:grid-cols-[1fr_1.9fr]">
                 <div>
-                    <h2 id={id} className="text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl">{titel}</h2>
+                    <h2 id={id} className="font-display text-3xl leading-[1.05] font-extrabold text-balance sm:text-[2.7rem]">{titel}</h2>
                     {text && <div className="mt-3 max-w-sm text-muted-foreground">{text}</div>}
                 </div>
                 <div className="min-w-0">{children}</div>
@@ -110,11 +123,11 @@ function Ablauf() {
             <ol className="space-y-8">
                 {SCHRITTE.map((schritt, i) => (
                     <li key={schritt.title} className="flex gap-4 sm:gap-5">
-                        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold tabular-nums">
+                        <span aria-hidden="true" className="w-10 shrink-0 font-display text-4xl leading-none font-extrabold text-primary tabular-nums sm:w-14 sm:text-5xl">
                             {i + 1}
                         </span>
                         <div className="pt-1">
-                            <h3 className="font-semibold">{schritt.title}</h3>
+                            <h3 className="text-lg font-semibold">{schritt.title}</h3>
                             <p className="mt-1 max-w-prose text-muted-foreground">{schritt.description}</p>
                             <p className="mt-1 text-sm text-muted-foreground">{schritt.wann}</p>
                         </div>
@@ -167,7 +180,7 @@ function Punkte({eintraege}: {eintraege: {title: string; description: string}[]}
         <dl className="grid gap-x-12 gap-y-9 sm:grid-cols-2">
             {eintraege.map((eintrag) => (
                 <div key={eintrag.title}>
-                    <dt className="font-semibold">{eintrag.title}</dt>
+                    <dt className="text-lg font-semibold">{eintrag.title}</dt>
                     <dd className="mt-1.5 text-muted-foreground">{eintrag.description}</dd>
                 </div>
             ))}
@@ -213,9 +226,10 @@ function Fragen() {
 function Abschluss({angemeldet}: {angemeldet: boolean}) {
     return (
         <footer className={cn(RAHMEN, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]')}>
-            <div className="platz auf-platz relative isolate overflow-hidden rounded-xl px-6 py-12 sm:px-12 sm:py-16">
-                <Spielfeld className="pointer-events-none absolute top-1/2 right-0 -z-10 h-[90%] -translate-y-1/2 translate-x-[68%] text-white/20 sm:h-[160%] sm:translate-x-1/2"/>
-                <h2 className="text-2xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <div className="platz auf-platz relative isolate overflow-hidden min-h-[34rem] rounded-xl px-6 py-12 sm:px-12 sm:py-14">
+                <Stadion className="-z-10" kamera={KAMERA_TIEF}/>
+                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(4_17_11/0.8),rgb(4_17_11/0.4)_60%,transparent)]"/>
+                <h2 className="max-w-xl font-display text-3xl leading-[1.02] font-extrabold sm:text-5xl">
                     Bereit für deine nächste Ansetzung
                 </h2>
                 <p className="mt-3 max-w-lg text-lg">

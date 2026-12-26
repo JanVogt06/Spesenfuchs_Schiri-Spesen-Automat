@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -14,6 +15,8 @@
 */
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Headlines and big figures, set wide like the captions of a match broadcast (see .font-display) */
+  --font-display: "Archivo Variable", "Geist Variable", sans-serif;
   /* Amounts: the same typeface with figures of equal width, not a code font */
   --font-mono: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono--font-feature-settings: "tnum";
@@ -49,7 +52,7 @@
 :root {
   color-scheme: light;
 
-  --background: #f6f7f6;
+  --background: #edf2ee;
   --foreground: #18201c;
   --card: #ffffff;
   --card-foreground: #18201c;
@@ -65,14 +68,14 @@
   --accent-foreground: #18201c;
   --destructive: #b8322a;
   --success: #1b6b4a;
-  --border: #e3e7e4;
+  --border: #dde5df;
   --input: #c9d0cc;
   --ring: #1b6b4a;
-  --schatten: 0 1px 2px rgb(24 32 28 / 0.05);
+  --schatten: 0 1px 2px rgb(10 40 25 / 0.06), 0 12px 32px -12px rgb(10 40 25 / 0.16);
 
   /* The pitch under floodlight - the same in both themes */
-  --platz: #0f3323;
-  --platz-licht: #1f6243;
+  --platz: #0a2a1c;
+  --platz-licht: #1f7a4e;
   --flutlicht: #7fe0ab;
 
   /* Two series of the expense statistics, checked against the surface (color vision deficiency, contrast) */
@@ -83,26 +86,26 @@
 .dark {
   color-scheme: dark;
 
-  --background: #101312;
+  --background: #07120d;
   --foreground: #e9edeb;
-  --card: #181c1a;
+  --card: #0f1d16;
   --card-foreground: #e9edeb;
-  --popover: #1e2321;
+  --popover: #14251c;
   --popover-foreground: #e9edeb;
-  --primary: #6cc79c;
+  --primary: #7fe0ab;
   --primary-foreground: #0b1711;
-  --secondary: #272d2a;
+  --secondary: #1c3026;
   --secondary-foreground: #e9edeb;
-  --muted: #222725;
-  --muted-foreground: #9ba7a1;
-  --accent: #272d2a;
+  --muted: #17281f;
+  --muted-foreground: #9db3a7;
+  --accent: #1c3026;
   --accent-foreground: #e9edeb;
   --destructive: #ff8f82;
-  --success: #6cc79c;
-  --border: #2a302d;
-  --input: #444d48;
-  --ring: #6cc79c;
-  --schatten: none;
+  --success: #7fe0ab;
+  --border: #1f3429;
+  --input: #3b5648;
+  --ring: #7fe0ab;
+  --schatten: 0 16px 40px -16px rgb(0 0 0 / 0.7);
   --diagramm-spesen: #3fa86e;
   --diagramm-fahrt: #5c8fd6;
 }
@@ -138,6 +141,11 @@
 }
 
 @layer components {
+  .font-display {
+    font-stretch: 118%;
+    letter-spacing: -0.025em;
+  }
+
   /* A surface like the Card component, for elements that are not one */
   .flaeche {
     background-color: var(--card);
@@ -151,6 +159,12 @@
   .platz {
     background-color: var(--platz);
     background-image: radial-gradient(120% 100% at 50% 0%, var(--platz-licht), transparent 75%);
+  }
+
+  /* The header lets the stadium shine through until the page scrolls below it */
+  .kopfleiste {
+    background-color: color-mix(in oklab, var(--platz) 90%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3);
   }
 
   /*

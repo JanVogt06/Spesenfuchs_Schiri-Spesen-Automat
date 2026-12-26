@@ -9,11 +9,14 @@ import {cn} from '@/lib/utils';
 import {useDfbLoginStatus} from '@/hooks/useDfbLoginStatus';
 import {DfbLoginHinweis} from '@/components/layout/DfbLoginHinweis';
 import {Marke} from '@/components/Marke';
+import {SpielfeldEbene} from '@/components/Spielfeld';
 
 interface AppShellProps {
     children: ReactNode;
     /** Page heading; also appears in the browser tab */
     titel?: string;
+    /** Takes the place of the green band with the heading: full width, below the header */
+    buehne?: ReactNode;
     /** One line below the heading saying what the page is for */
     beschreibung?: ReactNode;
     /** Optional action elements on the right of the navbar (e.g. the refresh button) */
@@ -95,7 +98,7 @@ function useDokumentTitel(titel?: string) {
     }, [titel]);
 }
 
-export function AppShell({children, titel, beschreibung, actions}: AppShellProps) {
+export function AppShell({children, titel, beschreibung, buehne, actions}: AppShellProps) {
     const navigate = useNavigate();
     const location = useLocation();
     const [mehrOffen, setMehrOffen] = useState(false);
@@ -130,7 +133,7 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <header className="auf-platz app-rahmen bg-(--platz) sticky top-0 z-40 flex h-14 items-center gap-3 lg:h-16">
+            <header className="kopfleiste auf-platz app-rahmen sticky top-0 z-40 flex h-14 items-center gap-3 lg:h-16">
                 <Link to="/dashboard" className="flex shrink-0 items-center">
                     <Marke/>
                 </Link>
@@ -172,16 +175,25 @@ export function AppShell({children, titel, beschreibung, actions}: AppShellProps
                 </div>
             </header>
 
-            <main className="app-rahmen app-unten w-full flex-1 pt-6 sm:pt-8">
-                {dfbAbgelehntSeit && <DfbLoginHinweis abgelehntSeit={dfbAbgelehntSeit}/>}
-                {titel && (
-                    <div className="mb-6">
-                        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titel}</h1>
+            {buehne ? (
+                <>
+                    <h1 className="sr-only">{titel}</h1>
+                    {buehne}
+                </>
+            ) : (
+                <div className="platz auf-platz relative isolate -mt-14 overflow-hidden lg:-mt-16">
+                    <SpielfeldEbene className="-z-10 h-[130%]"/>
+                    <div className="app-rahmen pt-22 pb-24 sm:pt-26 sm:pb-28 lg:pt-28">
+                        {titel && <h1 className="font-display text-4xl leading-none font-extrabold break-words sm:text-6xl">{titel}</h1>}
                         {beschreibung && (
-                            <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">{beschreibung}</p>
+                            <p className="mt-3 max-w-2xl text-muted-foreground">{beschreibung}</p>
                         )}
                     </div>
-                )}
+                </div>
+            )}
+
+            <main className="app-rahmen app-unten relative z-10 -mt-16 w-full flex-1 sm:-mt-18">
+                {dfbAbgelehntSeit && <DfbLoginHinweis abgelehntSeit={dfbAbgelehntSeit}/>}
                 {children}
             </main>
 
