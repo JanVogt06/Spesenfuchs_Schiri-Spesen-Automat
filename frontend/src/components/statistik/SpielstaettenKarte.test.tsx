@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {apiZuruecksetzen, getRouten} from '@/test/apiMock';
 import type {Spielstaetten} from '@/lib/spielstaetten';
@@ -54,7 +54,8 @@ describe('SpielstaettenKarte', () => {
         render(<SpielstaettenKarte saison="26/27"/>);
 
         expect(await screen.findByText(zaehlzeile('2 Spielstätten · 3 Einsätze'))).toBeInTheDocument();
-        expect(marker).toHaveLength(2);
+        // The markers are drawn in an effect, which may run after the text has appeared
+        await waitFor(() => expect(marker).toHaveLength(2));
         expect(screen.getByText(/Ohne Position: 1 Platz/)).toBeInTheDocument();
         // Approximate location dashed
         expect(marker.find((m) => m.punkt[0] === 51)?.optionen.dashArray).toBe('3 3');
@@ -63,7 +64,7 @@ describe('SpielstaettenKarte', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Saison 26/27'}));
 
         expect(screen.getByText(zaehlzeile('1 Spielstätte · 1 Einsatz'))).toBeInTheDocument();
-        expect(marker.map((m) => m.punkt)).toEqual([[50, 11]]);
+        await waitFor(() => expect(marker.map((m) => m.punkt)).toEqual([[50, 11]]));
     });
 
     it('sagt, wenn es noch keinen besuchten Platz gibt', async () => {
