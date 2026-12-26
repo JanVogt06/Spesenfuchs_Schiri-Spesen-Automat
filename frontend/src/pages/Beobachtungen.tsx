@@ -5,6 +5,7 @@ import {Auswahl} from '@/components/Auswahl';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {BeobachtungsKarte} from '@/components/beobachtungen/BeobachtungsKarte';
+import {Notenverlauf} from '@/components/beobachtungen/Notenverlauf';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {angeboteneSaisons, getBeobachtungen, nachStaffel, type BeobachtungsDaten} from '@/lib/beobachtungen';
 
@@ -47,6 +48,7 @@ export function BeobachtungenPage() {
     }, [daten]);
 
     const inSaison = (daten?.beobachtungen ?? []).filter((b) => b.saison === gewaehlt);
+    const alleHerren = (daten?.beobachtungen ?? []).filter((b) => b.quelle === 'herren');
     const herren = inSaison.filter((b) => b.quelle === 'herren');
     const portal = nachStaffel(inSaison.filter((b) => b.quelle === 'portal'));
     const herrenGelesen = !!daten?.saisons.some((s) => s.quelle === 'herren' && s.saison === gewaehlt);
@@ -93,6 +95,19 @@ export function BeobachtungenPage() {
                         gelesen={herrenGelesen || herren.length > 0}
                         mitSpielklassen
                     />
+
+                    <div className="grid gap-4 empty:hidden lg:auto-cols-fr lg:grid-flow-col">
+                        <Notenverlauf
+                            titel="Verlauf als Schiedsrichter"
+                            beobachtungen={alleHerren.filter((b) => b.rolle === 'SR')}
+                            gewaehlt={gewaehlt}
+                        />
+                        <Notenverlauf
+                            titel="Verlauf als Assistent"
+                            beobachtungen={alleHerren.filter((b) => b.rolle === 'SRA1' || b.rolle === 'SRA2')}
+                            gewaehlt={gewaehlt}
+                        />
+                    </div>
 
                     {portal.map((gruppe) => (
                         <BeobachtungsKarte

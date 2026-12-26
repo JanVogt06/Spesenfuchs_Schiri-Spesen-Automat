@@ -46,7 +46,7 @@ function Spielklassen({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                 <tbody>
                     {staffeln.map((s) => (
                         <tr key={s.staffel} className="border-b last:border-0">
-                            <td className="px-3 py-2">{s.staffel}</td>
+                            <td className="px-4 py-2 sm:px-5">{s.staffel}</td>
                             {gruppen.map(({gruppe}) => {
                                 const x = s.schnitte.find((y) => y.gruppe === gruppe);
                                 return (
@@ -98,15 +98,15 @@ function Einzelliste({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                     <tbody>
                         {beobachtungen.map((b) => (
                             <tr key={b.id} className="border-b last:border-0 align-top">
-                                <td className="px-3 py-2 whitespace-nowrap">
+                                <td className="px-4 py-2 whitespace-nowrap sm:px-5">
                                     {formatDatum(b.datum)}
                                     {b.uhrzeit && <span className="block text-xs text-muted-foreground">{b.uhrzeit}</span>}
                                 </td>
-                                <td className="px-3 py-2">{b.staffel}</td>
-                                <td className="px-3 py-2">{b.heim} – {b.gast}</td>
+                                <td className="px-4 py-2 sm:px-5">{b.staffel}</td>
+                                <td className="px-4 py-2 sm:px-5">{b.heim} – {b.gast}</td>
                                 <td className="px-3 py-2 text-center font-mono whitespace-nowrap">{b.ergebnis}</td>
-                                <td className="px-3 py-2 whitespace-nowrap">{ROLLEN_NAMEN[b.rolle] ?? b.rolle}</td>
-                                <td className="px-3 py-2">{b.beobachter}</td>
+                                <td className="px-4 py-2 whitespace-nowrap sm:px-5">{ROLLEN_NAMEN[b.rolle] ?? b.rolle}</td>
+                                <td className="px-4 py-2 sm:px-5">{b.beobachter}</td>
                                 <td className="px-3 py-2 text-right font-mono">{b.note_text || b.note}</td>
                             </tr>
                         ))}
@@ -159,8 +159,8 @@ export function BeobachtungsKarte({titel, untertitel, beobachtungen, gelesen, mi
                     <dl className="flex flex-wrap gap-x-10 gap-y-4 p-4 sm:p-5">
                         {werte.map((x) => (
                             <div key={x.gruppe}>
-                                <dt className="text-sm font-semibold">{x.label}</dt>
-                                <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
+                                <dt className="text-sm font-medium">{x.label}</dt>
+                                <dd className="mt-1.5 font-display text-5xl leading-none font-extrabold tabular-nums">
                                     {formatSchnitt(x.schnitt)}
                                 </dd>
                                 <dd className="mt-1.5 text-sm text-muted-foreground">
