@@ -118,7 +118,9 @@ def sende_bug_report(titel: str, beschreibung: str, bereich: str,
         raise MailNichtKonfiguriert()
 
     nachricht = EmailMessage()
-    nachricht["Subject"] = f"[Spesenfuchs {APP_VERSION}] {titel}"
+    # A line break in a header is an error for EmailMessage, and the title comes
+    # from a form
+    nachricht["Subject"] = f"[Spesenfuchs {APP_VERSION}] {' '.join(titel.split())}"
     nachricht["From"] = os.getenv("SMTP_FROM") or os.getenv("SMTP_USER")
     nachricht["To"] = empfaenger()
     nachricht["Reply-To"] = absender

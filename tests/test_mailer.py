@@ -218,6 +218,12 @@ class TestVersand:
         _, nachricht = _gesendet()
         assert nachricht["Subject"] == f"[Spesenfuchs {APP_VERSION}] Download geht nicht"
 
+    def test_zeilenumbruch_im_titel(self, smtp_konfiguriert, server):
+        """EmailMessage refuses line breaks in a header - that used to end as a 500."""
+        _senden(titel="Download\r\ngeht nicht")
+        _, nachricht = _gesendet()
+        assert nachricht["Subject"].endswith("] Download geht nicht")
+
     def test_text(self, smtp_konfiguriert, server):
         _senden()
         _, nachricht = _gesendet()
