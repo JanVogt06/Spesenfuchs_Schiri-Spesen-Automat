@@ -2,7 +2,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Laden, Meldung} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
-import {SpielfeldEbene} from '@/components/Spielfeld';
+import {Nachtstadion} from '@/components/Nachtstadion';
 import {Abschnitt, Zwischentitel} from '@/components/Abschnitt';
 import {Karte, type Kartenart} from '@/components/Karten';
 import {Separator} from '@/components/ui/separator';
@@ -194,8 +194,8 @@ function Anzeigetafel({bericht, zurueck}: {bericht: Spielbericht; zurueck: React
     const mannschaft = 'font-display text-base leading-tight font-extrabold break-words sm:text-4xl';
 
     return (
-        <div className="platz auf-platz relative isolate -mt-14 overflow-hidden lg:-mt-16">
-            <SpielfeldEbene className="-z-10 h-full"/>
+        <div className="auf-platz relative isolate -mt-14 overflow-hidden bg-(--nacht) lg:-mt-16">
+            <Nachtstadion gleichmaessig/>
             <div className="app-rahmen pt-18 pb-26 lg:pt-21">
                 {zurueck}
                 <p className="mt-6 text-center break-words text-muted-foreground">

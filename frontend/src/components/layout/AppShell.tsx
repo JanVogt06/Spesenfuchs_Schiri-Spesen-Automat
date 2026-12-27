@@ -9,7 +9,7 @@ import {cn} from '@/lib/utils';
 import {useDfbLoginStatus} from '@/hooks/useDfbLoginStatus';
 import {DfbLoginHinweis} from '@/components/layout/DfbLoginHinweis';
 import {Marke} from '@/components/Marke';
-import {SpielfeldEbene} from '@/components/Spielfeld';
+import {Nachtstadion} from '@/components/Nachtstadion';
 
 interface AppShellProps {
     children: ReactNode;
@@ -181,12 +181,12 @@ export function AppShell({children, titel, beschreibung, buehne, actions}: AppSh
                     {buehne}
                 </>
             ) : (
-                <div className="platz auf-platz relative isolate -mt-14 overflow-hidden lg:-mt-16">
-                    <SpielfeldEbene className="-z-10 h-[130%]"/>
+                <div className="auf-platz relative isolate -mt-14 overflow-hidden bg-(--nacht) lg:-mt-16">
+                    <Nachtstadion/>
                     <div className="app-rahmen pt-22 pb-24 sm:pt-26 sm:pb-28 lg:pt-28">
                         {titel && <h1 className="font-display text-4xl leading-none font-extrabold break-words sm:text-6xl">{titel}</h1>}
                         {beschreibung && (
-                            <p className="mt-3 max-w-2xl text-muted-foreground">{beschreibung}</p>
+                            <p className="mt-3 max-w-xl text-muted-foreground">{beschreibung}</p>
                         )}
                     </div>
                 </div>
