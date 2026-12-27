@@ -1,6 +1,0 @@
--r requirements.txt
-
-# Tests
-pytest
-pytest-cov
-httpx  # for FastAPI's TestClient

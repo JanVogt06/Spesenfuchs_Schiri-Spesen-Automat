@@ -1,0 +1,33 @@
+[project]
+name = "spesenfuchs"
+description = "Schiri-Spesen-Automat: erstellt Spesenabrechnungen automatisch aus DFB.net-Ansetzungen"
+# Unused: the version of a release comes from its Git tag, see core/config.py
+version = "0"
+requires-python = ">=3.14"
+dependencies = [
+    "apscheduler>=3.11.4",
+    "cryptography>=51.0.1",
+    "fastapi>=0.169.0",
+    "openpyxl>=3.1.5",
+    # so openpyxl carries over the NOFV logo of the Excel template
+    "pillow>=13.0.0",
+    "playwright>=1.66.1",
+    "pydantic[email]>=2.14.4",
+    "pyjwt>=2.15.1",
+    "python-docx>=1.2.0",
+    "python-dotenv>=1.2.5",
+    "python-multipart>=0.0.37",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.uv]
+# An application that is started from src/, not a package to install
+package = false
+
+[dependency-groups]
+dev = [
+    # for FastAPI's TestClient
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]

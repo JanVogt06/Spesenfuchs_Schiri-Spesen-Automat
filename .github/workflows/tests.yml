@@ -18,23 +18,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # Same version as in the Dockerfile
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      # Python itself comes with "uv sync", in the version from .python-version
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: '3.14'
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
+          version: '0.14.0'  # as in the Dockerfile
 
       # No "playwright install": the tests do not start a browser;
       # LibreOffice and SMTP are mocked as well.
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: uv sync --locked
 
       - name: Run pytest
-        run: python -m pytest --cov=src --cov-report=term-missing:skip-covered
+        run: uv run --no-sync python -m pytest --cov=src --cov-report=term-missing:skip-covered
 
   frontend:
     name: Frontend (lint, types, vitest)

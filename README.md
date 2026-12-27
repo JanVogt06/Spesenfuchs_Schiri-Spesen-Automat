@@ -354,15 +354,20 @@ setting `linux/amd64` in the input.
 
 ## Development
 
-Backend and frontend separately, without Docker:
+Backend and frontend separately, without Docker. The backend uses
+[uv](https://docs.astral.sh/uv/), which also installs the right Python version:
 
 ```bash
-pip install -r requirements.txt
-playwright install chromium
-python src/main.py                    # API on :8001
+uv sync
+uv run playwright install chromium
+uv run python src/main.py             # API on :8001
 
 cd frontend && npm install && npm run dev   # interface on :5173
 ```
+
+The dependencies are listed in [`pyproject.toml`](pyproject.toml), their exact
+versions in [`uv.lock`](uv.lock). The image and the workflows install exactly
+these. `uv add <package>` adds one, `uv lock --upgrade` updates all of them.
 
 Without any environment variables set, `DATA_DIR` points to `./data` in the
 project — local development thus uses the same structure as the server. `data/`
@@ -372,8 +377,7 @@ is in `.gitignore`; for the template of the secrets see
 ### Tests
 
 ```bash
-pip install -r requirements-dev.txt
-python -m pytest                      # backend
+uv run python -m pytest               # backend
 
 cd frontend && npm test               # frontend (Vitest)
 npm run lint && npx tsc -b
@@ -409,6 +413,7 @@ matches costs hardly more than a single one.
 | `src/generator/` | DOCX generation (in memory) and expense calculation |
 | `src/scheduler/` | Nightly fetch at 3:00 (Europe/Berlin) |
 | `src/db/` | SQLite access; `migrations.py` migrates the schema via `PRAGMA user_version` |
+| `pyproject.toml`, `uv.lock` | Python dependencies and their locked versions (uv) |
 | `frontend/` | React interface (Vite), built into the image |
 | `Dockerfile` | Image with frontend build, Playwright and LibreOffice |
 | `docker-compose.yml` | Service, port, volume and health check — without build, directly server-ready |

@@ -81,6 +81,6 @@ def test_jede_pruefung_steht_in_der_festen_liste():
 def test_pipeline_startet_nur_den_stummen_lauf():
     ablauf = (WURZEL / ".github" / "workflows" / "e2e.yml").read_text(encoding="utf-8")
     befehle = "\n".join(z for z in ablauf.splitlines() if not z.lstrip().startswith("#"))
-    assert "run: python tests/e2e/lauf.py" in befehle
+    assert "run: uv run --no-sync python tests/e2e/lauf.py" in befehle
     assert "pytest" not in befehle
     assert "artifact" not in befehle

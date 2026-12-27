@@ -58,9 +58,12 @@ RUN apt-get update && apt-get install -y \
     fonts-crosextra-carlito \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies in exactly the versions of uv.lock, with the
+# Python of the base image. "python" and "playwright" then come from .venv.
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/
+COPY pyproject.toml uv.lock .python-version ./
+RUN UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 uv sync --locked --no-dev --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Install the Playwright browser - fixed path in the image, so it does not
 # depend on HOME and does not end up in the data volume

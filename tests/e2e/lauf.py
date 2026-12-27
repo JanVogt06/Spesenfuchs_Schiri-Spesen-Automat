@@ -7,7 +7,7 @@ output together with their text. So this script turns it around: everything the
 test process writes is thrown away, and what gets printed are only sentences
 that stand in this file. The test merely says which of them apply.
 
-    python tests/e2e/lauf.py
+    uv run python tests/e2e/lauf.py
 """
 import os
 import subprocess

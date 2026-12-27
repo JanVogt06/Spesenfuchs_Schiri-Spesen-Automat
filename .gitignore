@@ -15,6 +15,7 @@ dist/
 build/
 
 # Virtual Environment
+.venv/
 venv/
 env/
 ENV/
