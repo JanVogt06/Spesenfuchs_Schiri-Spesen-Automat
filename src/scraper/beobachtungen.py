@@ -91,25 +91,38 @@ _LISTEN_LINK_JS = """
     }
 """
 
+# The search fields are looked up regardless of upper and lower case: in December
+# 2026 DFBnet renamed "matchDay" to "matchday", and every search failed on it.
+_FELD_JS = """
+        const feld = (name) => [...f.elements].find(
+            (e) => (e.name || '').toLowerCase() === ('kontext.searchPanel.' + name).toLowerCase()
+        );
+"""
+
 _FORMULAR_SETZEN_JS = """
     ([saison, von, bis, rolle]) => {
         const f = document.forms.actionForm;
         if (!f) return 'Suchformular fehlt';
-
-        const auswahl = f.elements['kontext.searchPanel.seasonId'];
+""" + _FELD_JS + """
+        for (const name of ['seasonId', 'refereeRoleId', 'kickoffFrom', 'kickoffTo']) {
+            if (!feld(name)) return 'Suchfeld ' + name + ' fehlt';
+        }
+        const auswahl = feld('seasonId');
         if (![...auswahl.options].some((o) => o.value === saison)) {
             return 'Saison ' + saison + ' wird nicht angeboten';
         }
-        const funktion = f.elements['kontext.searchPanel.refereeRoleId'];
+        const funktion = feld('refereeRoleId');
         if (![...funktion.options].some((o) => o.value === rolle)) {
             return 'Funktion ' + rolle + ' wird nicht angeboten';
         }
 
         auswahl.value = saison;
         funktion.value = rolle;
-        f.elements['kontext.searchPanel.matchDay'].value = '';
-        f.elements['kontext.searchPanel.kickoffFrom'].value = von;
-        f.elements['kontext.searchPanel.kickoffTo'].value = bis;
+        feld('kickoffFrom').value = von;
+        feld('kickoffTo').value = bis;
+        // Only needs to be empty - without the field nothing is restricted either
+        const spieltag = feld('matchDay');
+        if (spieltag) spieltag.value = '';
         return '';
     }
 """
@@ -118,12 +131,8 @@ _FORMULAR_LESEN_JS = """
     () => {
         const f = document.forms.actionForm;
         if (!f) return null;
-        return [
-            f.elements['kontext.searchPanel.seasonId'].value,
-            f.elements['kontext.searchPanel.kickoffFrom'].value,
-            f.elements['kontext.searchPanel.kickoffTo'].value,
-            f.elements['kontext.searchPanel.refereeRoleId'].value,
-        ];
+""" + _FELD_JS + """
+        return ['seasonId', 'kickoffFrom', 'kickoffTo', 'refereeRoleId'].map((name) => feld(name)?.value);
     }
 """
 
@@ -131,7 +140,8 @@ _SAISONS_JS = """
     () => {
         const f = document.forms.actionForm;
         if (!f) return [];
-        return [...f.elements['kontext.searchPanel.seasonId'].options].map((o) => o.value);
+""" + _FELD_JS + """
+        return [...(feld('seasonId')?.options ?? [])].map((o) => o.value);
     }
 """
 
