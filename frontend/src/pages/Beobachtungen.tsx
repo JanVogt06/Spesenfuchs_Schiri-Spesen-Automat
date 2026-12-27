@@ -1,4 +1,4 @@
-import {useState, useEffect, useCallback, useMemo} from 'react';
+import {useState, useCallback, useMemo} from 'react';
 import {Meldung, Laden, Leer} from '@/components/Meldung';
 import {fehlertext} from '@/lib/fehler';
 import {Auswahl} from '@/components/Auswahl';
@@ -6,6 +6,7 @@ import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {BeobachtungsKarte} from '@/components/beobachtungen/BeobachtungsKarte';
 import {Notenverlauf} from '@/components/beobachtungen/Notenverlauf';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {angeboteneSaisons, getBeobachtungen, nachStaffel, type BeobachtungsDaten} from '@/lib/beobachtungen';
 
@@ -37,9 +38,7 @@ export function BeobachtungenPage() {
     // The observations are read along with the regular fetch
     const {run, isRunning, isStarting, error, startGeneration} = useScrapeRun(loadDaten);
 
-    useEffect(() => {
-        loadDaten();
-    }, [loadDaten]);
+    useBeimOeffnen(loadDaten);
 
     const anzahlJeSaison = useMemo(() => {
         const zaehler = new Map<string, number>();

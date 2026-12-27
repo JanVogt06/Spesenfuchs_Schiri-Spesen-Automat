@@ -6,6 +6,7 @@ import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {SaisonBilanz} from '@/components/saison/SaisonBilanz';
 import {SaisonSpiele} from '@/components/saison/SaisonSpiele';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {getSaisons, getSaison, type SaisonUebersicht, type SaisonDetails} from '@/lib/saison';
 import {cn} from '@/lib/utils';
@@ -15,7 +16,8 @@ export function SaisonPage() {
     const [gewaehlt, setGewaehlt] = useState<string | null>(null);
     const [details, setDetails] = useState<SaisonDetails | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+    // The season whose details could not be loaded, so that the page stops waiting for them
+    const [gescheitert, setGescheitert] = useState<string | null>(null);
     const [ladeFehler, setLadeFehler] = useState('');
 
     const loadSaisons = useCallback(async () => {
@@ -41,36 +43,37 @@ export function SaisonPage() {
     // hangs on the same run as the dashboard
     const {run, isRunning, isStarting, error, startGeneration} = useScrapeRun(loadSaisons);
 
-    useEffect(() => {
-        loadSaisons();
-    }, [loadSaisons]);
+    useBeimOeffnen(loadSaisons);
 
+    // Also after every fetch: it replaces the list, and the season shown may have new matches
     useEffect(() => {
-        if (!gewaehlt) {
-            setDetails(null);
-            return;
-        }
+        if (!gewaehlt) return;
 
         let abgebrochen = false;
-        setIsLoadingDetails(true);
 
         getSaison(gewaehlt)
             .then((daten) => {
                 // A quick click on another season must not be overwritten by the
                 // slower, older response.
-                if (!abgebrochen) setDetails(daten);
+                if (abgebrochen) return;
+                setDetails(daten);
+                setGescheitert(null);
+                setLadeFehler('');
             })
             .catch((err: unknown) => {
-                if (!abgebrochen) setLadeFehler(fehlertext(err, 'Die Saison konnte nicht geladen werden.'));
-            })
-            .finally(() => {
-                if (!abgebrochen) setIsLoadingDetails(false);
+                if (abgebrochen) return;
+                setGescheitert(gewaehlt);
+                setLadeFehler(fehlertext(err, 'Die Saison konnte nicht geladen werden.'));
             });
 
         return () => {
             abgebrochen = true;
         };
-    }, [gewaehlt]);
+    }, [gewaehlt, saisons]);
+
+    // Until the new season is there, the previous one stays visible, dimmed
+    const passend = details?.saison === gewaehlt;
+    const laedtDetails = !passend && gescheitert !== gewaehlt;
 
     const displayError = error || ladeFehler;
 
@@ -107,10 +110,10 @@ export function SaisonPage() {
                         onWaehlen={setGewaehlt}
                     />
 
-                    {isLoadingDetails && !details ? (
+                    {laedtDetails && !details ? (
                         <Laden>Lade Saison...</Laden>
-                    ) : details ? (
-                        <div className={cn('space-y-4', isLoadingDetails && 'opacity-60')}>
+                    ) : details && (passend || laedtDetails) ? (
+                        <div className={cn('space-y-4', laedtDetails && 'opacity-60')}>
                             <SaisonBilanz einsaetze={details.einsaetze} lehrgaenge={details.lehrgaenge}/>
                             <SaisonSpiele spiele={details.spiele}/>
                         </div>

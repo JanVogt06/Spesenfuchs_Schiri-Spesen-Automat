@@ -1,8 +1,9 @@
-import {useState, useEffect, useCallback} from 'react';
+import {useState, useCallback} from 'react';
 import {Meldung, Laden, Leer} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {StammdatenCard} from '@/components/stammdaten/StammdatenCard';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {getStammdaten, type Stammdaten} from '@/lib/stammdaten';
 
@@ -28,9 +29,7 @@ export function StammdatenPage() {
     // hangs on the same run as the dashboard and reloads as soon as it is done
     const {run, isRunning, isStarting, error, startGeneration} = useScrapeRun(loadStammdaten);
 
-    useEffect(() => {
-        loadStammdaten();
-    }, [loadStammdaten]);
+    useBeimOeffnen(loadStammdaten);
 
     const displayError = error || ladeFehler;
 

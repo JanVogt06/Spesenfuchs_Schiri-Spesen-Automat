@@ -1,4 +1,4 @@
-import {useState, useEffect, useCallback, useMemo, type ReactNode} from 'react';
+import {useState, useCallback, useMemo, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {Loader2} from 'lucide-react';
 import {Abschnitt, Feld} from '@/components/Abschnitt';
@@ -10,6 +10,7 @@ import {Spielszene} from '@/components/spielszene/Spielszene';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {InstallBanner} from '@/components/pwa/InstallHinweis';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {getBeobachtungen, notenVerlauf, type BeobachtungsDaten} from '@/lib/beobachtungen';
 import {abstandText, zerlegeDatum} from '@/lib/datum';
@@ -243,9 +244,7 @@ export function DashboardPage() {
 
     const {run, isRunning, isStarting, error, startGeneration} = useScrapeRun(loadAlles);
 
-    useEffect(() => {
-        loadAlles();
-    }, [loadAlles]);
+    useBeimOeffnen(loadAlles);
 
     const heute = heuteIso();
 

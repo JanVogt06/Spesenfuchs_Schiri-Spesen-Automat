@@ -1,4 +1,5 @@
 import {useState, useEffect, useCallback, useRef} from 'react';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {api} from '@/lib/api';
 import {meldeDfbStatusGeaendert} from '@/lib/auth';
 
@@ -40,7 +41,9 @@ export function useScrapeRun(onFinished?: () => void) {
 
     // Without a ref every new callback identity would restart the polling
     const onFinishedRef = useRef(onFinished);
-    onFinishedRef.current = onFinished;
+    useEffect(() => {
+        onFinishedRef.current = onFinished;
+    }, [onFinished]);
     const warRunning = useRef(false);
 
     const loadStatus = useCallback(async () => {
@@ -65,9 +68,7 @@ export function useScrapeRun(onFinished?: () => void) {
         }
     }, []);
 
-    useEffect(() => {
-        loadStatus();
-    }, [loadStatus]);
+    useBeimOeffnen(loadStatus);
 
     // Only poll while something is actually running
     useEffect(() => {

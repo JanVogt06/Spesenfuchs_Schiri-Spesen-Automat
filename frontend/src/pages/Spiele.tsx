@@ -1,8 +1,9 @@
-import {useState, useEffect, useCallback} from 'react';
+import {useState, useCallback} from 'react';
 import {Meldung, Laden} from '@/components/Meldung';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {MatchList} from '@/components/matches/MatchList';
+import {useBeimOeffnen} from '@/hooks/useBeimOeffnen';
 import {useScrapeRun} from '@/hooks/useScrapeRun';
 import {getAllMatches, type MatchData} from '@/lib/matches';
 
@@ -26,9 +27,7 @@ export function SpielePage() {
     // as soon as the running scrape is done
     const {run, isRunning, isStarting, error, startGeneration} = useScrapeRun(loadMatches);
 
-    useEffect(() => {
-        loadMatches();
-    }, [loadMatches]);
+    useBeimOeffnen(loadMatches);
 
     const displayError = error || matchesError;
     const istAnmeldefehler = run?.progress?.error_code === 'DFB_CREDENTIALS_INVALID';
