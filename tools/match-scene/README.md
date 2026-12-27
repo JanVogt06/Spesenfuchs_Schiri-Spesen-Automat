@@ -31,7 +31,7 @@ Camera, timing and the measured paths are fixed, so `spur.json` next to the film
 | `track_people.py` | who is where, in metres on the pitch | `people.json` |
 | `night.py` | the empty stadium as an evening under floodlights | `night.png` |
 | `segment.py` | outline of every person with SAM, mean of twelve passes | `outlines/<model>/` |
-| `cutouts.py` | outlines and colour distance become colour and opacity | `cutouts/` |
+| `cutouts.py` | outlines and ball become colour and opacity, clean at the edges | `cutouts/` |
 | `render.py` | stadium, offside line, trail, ring, people, ball | `rendered/` |
 | `encode.py` | the films, with a key frame where the page starts | `final/` |
 | `review.py` | list and pictures of spots that jump or look wrong | `review/` |
@@ -61,5 +61,6 @@ kept side by side. So far this path has only been tried with random weights.
 | `clip.mp4` | the scene as broadcast |
 | `camera.npz` | pan, tilt, focal length and roll for every frame |
 | `camera_first.npz` | an earlier calibration, which the paths in `scene.npz` were measured with |
-| `scene.npz` | paths of referee and ball, position of the offside line |
+| `ball.json` | the ball in every frame as x, y, width and height in pixels, fitted to the clip and checked by eye |
+| `scene.npz` | path of the referee, position of the offside line |
 | `panorama.png` | the empty stadium, stitched from all frames |

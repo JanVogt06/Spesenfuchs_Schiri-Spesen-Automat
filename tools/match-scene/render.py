@@ -11,7 +11,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
 from common import (CAMERA, CENTRE, FRAMES, HEIGHT, INPUT, LUMA, OFFSET, WIDTH, WORK, blur, empty, frame,
-                    panorama_map, rotation, smoothstep, to_image, to_pitch)
+                    measured_ball, panorama_map, rotation, smoothstep, to_image, to_pitch)
 
 FADE = 14                                        # frames
 GOLD = np.array([84, 206, 255], np.float32) / 255                  # blue, green, red
@@ -21,7 +21,7 @@ NIGHT = np.array([16, 24, 9], np.float32) / 255 * .8
 
 @lru_cache(maxsize=1)
 def measured():
-    """Paths of referee and ball and the offside line, converted from the first camera calibration to the better one"""
+    """Path of the referee and the offside line, converted from the first camera calibration to the better one"""
     s, old = np.load(INPUT / "scene.npz"), np.load(INPUT / "camera_first.npz")
     centre, distortion, cameras = old["C"], float(old["k"]), old["p"]
     last = OFFSET + FRAMES - 1
@@ -39,8 +39,7 @@ def measured():
     change = q - np.c_[x, y]
     change[:OFFSET], change[last + 1:] = change[OFFSET], change[last]
     referee = np.c_[x, y] + gaussian_filter1d(change, 2, axis=0)
-    ball = np.array([convert(min(line_start + k, last), bx, by) for k, (bx, by) in enumerate(zip(s["ba"], s["by"]))])
-    return referee, line_start, s["li"], ball
+    return referee, line_start, s["li"]
 
 
 @lru_cache(maxsize=1)
@@ -66,7 +65,7 @@ def ribbon(i, points, width, opacity):
 def render(i):
     cv2.setNumThreads(1)
     a = i + OFFSET                               # numbering of the camera data
-    path, line_start, line_x, ball = measured()
+    path, line_start, line_x = measured()
     line_end, (rx, ry) = line_start + len(line_x) - 1, path[a]
     im = frame(i).astype(np.float32) / 255
     cutout = cv2.imread(str(WORK / "cutouts" / f"{i:04d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) / 255
@@ -131,12 +130,14 @@ def render(i):
     out = out * (1 - aa) + people * aa
     # The ball is hard to find in the evening light
     if 131 <= a <= 246:
-        x, y = ball[min(a, line_end) - line_start]
-        c = to_image(i, [[x, y, .12]])[0]
+        ball = measured_ball()
+        c = np.array([np.interp(i, list(ball), [q[k] for q in ball.values()]) for k in (0, 1)])
+        x, y = to_pitch(i, [c], .12)[0]
         radius = max(4.2, .155 * CAMERA[a][2] / np.linalg.norm([x - CENTRE[0], y - CENTRE[1], CENTRE[2]]))
         if -50 < c[0] < WIDTH + 50:
             e, strength = np.hypot(xx - c[0], yy - c[1]), float(smoothstep(a, 130, 136) * (1 - smoothstep(a, 236, 246)))
-            m = ((1 - smoothstep(e, radius - 1, radius + .6)) * strength * (1 - alpha * (im.max(2) < .62)))[..., None]
+            in_front = alpha * (im.max(2) < .62) * (e > radius - .5)           # dark clothes, but not the rim of the ball itself
+            m = ((1 - smoothstep(e, radius - 1, radius + .6)) * strength * (1 - in_front))[..., None]
             out += (np.exp(-(e / (radius * 2.6)) ** 2) * .35 * strength)[..., None]
             out = out * (1 - m) + m
     # Into the night at both ends, so that the loop does not jump

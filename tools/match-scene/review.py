@@ -75,7 +75,8 @@ if __name__ == "__main__":
                 spots.append((abs(area[i][name] - m) / max(m, .15), name, i, f"area {area[i][name]:.2f} instead of {m:.2f} m2"))
     for name, person in load_outlines().items():
         for i, value in zip(person["frames"], person["agreement"].mean(1)):
-            spots.append((1 - float(value), name, int(i), f"the passes agree only to {value:.0%}"))
+            if name in area[int(i)]:             # at the edge of the picture there is little to agree on
+                spots.append((1 - float(value), name, int(i), f"the passes agree only to {value:.0%}"))
     spots = [s for s in sorted(spots, reverse=True) if s[0] > .2]
     print(f"{len(spots)} suspicious spots (off by more than 20 %)")
     chosen = []

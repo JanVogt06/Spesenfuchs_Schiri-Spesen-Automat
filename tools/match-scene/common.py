@@ -1,4 +1,5 @@
 """Frames, camera, pitch and empty stadium. Frame numbers are those of the finished clip: 0 to 304."""
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -94,6 +95,12 @@ def frame(i):
 def empty(i):
     """The empty stadium as it looked in this very frame, see background.py"""
     return cv2.imread(str(WORK / "background" / f"{i:04d}.png"))
+
+
+@lru_cache(maxsize=1)
+def measured_ball():
+    """{frame: (x, y, width, height)} in image points; the ball is missing where somebody hides it"""
+    return {int(i): v for i, v in json.load(open(INPUT / "ball.json")).items()}
 
 
 @lru_cache(maxsize=1)
