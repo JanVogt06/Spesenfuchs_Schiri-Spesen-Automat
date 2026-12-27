@@ -3,14 +3,15 @@ import {Pause, Play} from 'lucide-react';
 import {cn} from '@/lib/utils';
 import {BILDER_JE_SEKUNDE, lage, messwert, STANDBILD} from './spur';
 import standbild from './standbild.jpg';
-import szene from './szene.mp4';
+import szeneAv1 from './szene-av1.mp4';
+import szeneH264 from './szene.mp4';
 
 const ANGEHALTEN = 'spielszene-angehalten';
 
 interface SpielszeneProps {
     /** Share of the height at which the pitch begins, 0 = top, 1 = bottom */
     horizont?: number;
-    /** The same below 640 px, where the text needs more room above */
+    /** The same below 1024 px, where the text takes the whole width and needs more room above */
     horizontSchmal?: number;
     /** Gradient that keeps the text in front readable; the labels stay above it */
     schleier: string;
@@ -58,7 +59,7 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
 
         const setzen = () => {
             const wert = messwert(film && film.readyState > 0 ? film.currentTime : STANDBILD / BILDER_JE_SEKUNDE);
-            const l = lage(breite, hoehe, breite < 640 ? horizontSchmal ?? horizont : horizont, wert.x);
+            const l = lage(breite, hoehe, breite < 1024 ? horizontSchmal ?? horizont : horizont, wert.x);
             innen.style.width = `${l.breite}px`;
             innen.style.height = `${l.hoehe}px`;
             innen.style.transform = `translate3d(${l.links}px, ${l.oben}px, 0)`;
@@ -120,7 +121,6 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
                     {mitVideo && (
                         <video
                             ref={video}
-                            src={szene}
                             muted
                             loop
                             playsInline
@@ -130,7 +130,11 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
                                 e.currentTarget.currentTime = STANDBILD / BILDER_JE_SEKUNDE;
                             }}
                             className={cn('absolute inset-0 size-full', !laeuft && 'opacity-0')}
-                        />
+                        >
+                            {/* The same picture at about half the size; browsers that cannot decode it take the second */}
+                            <source src={szeneAv1} type='video/mp4; codecs="av01.0.08M.10"'/>
+                            <source src={szeneH264} type="video/mp4"/>
+                        </video>
                     )}
                 </div>
                 <div className={cn('absolute inset-0', schleier)}/>
