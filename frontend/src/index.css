@@ -77,6 +77,8 @@
   --platz: #0a2a1c;
   --platz-licht: #1f7a4e;
   --flutlicht: #7fe0ab;
+  --nacht: #060e09;
+  --gold: #ffce54;
 
   /* Two series of the expense statistics, checked against the surface (color vision deficiency, contrast) */
   --diagramm-spesen: #2e7d4f;

@@ -6,7 +6,7 @@ import {Datumsfeld} from '@/components/Datumsfeld';
 import {KartenZahl} from '@/components/Karten';
 import {Meldung} from '@/components/Meldung';
 import {MiniBalken, MiniLinie} from '@/components/Mini';
-import {Stadion} from '@/components/stadion/Stadion';
+import {Spielszene} from '@/components/spielszene/Spielszene';
 import {AppShell} from '@/components/layout/AppShell';
 import {AktualisierenButton} from '@/components/layout/AktualisierenButton';
 import {InstallBanner} from '@/components/pwa/InstallHinweis';
@@ -24,22 +24,17 @@ function klasseText(match: MatchData): string {
     return [match.spiel_info.spielklasse, match.spiel_info.mannschaftsart].filter(Boolean).join(' · ');
 }
 
-/** Camera of the stage: the crew on the right, the text on the left stands clear */
-const KAMERA = {horizont: 0.3, mitte: 0.66, ausschnitt: 104, folgen: 0.55};
-/** On phones the match is played below the text */
-const KAMERA_SCHMAL = {horizont: 0.62, mitte: 0.5, ausschnitt: 104, folgen: 0.8};
-
-/** The stadium the page opens with: the own place on the crew in the next match glows */
-function Buehne({match, children}: {match?: MatchData; children: ReactNode}) {
+/** The match the page opens with: text on the left, the referee mostly runs on the right */
+function Buehne({children}: {children: ReactNode}) {
     return (
-        <div className="auf-platz relative isolate -mt-14 overflow-hidden bg-(--platz) lg:-mt-16">
-            <Stadion
-                className="-z-10"
-                kamera={KAMERA}
-                schmal={KAMERA_SCHMAL}
-                ich={match?._eigene_rolle ?? undefined}
+        <div className="auf-platz relative isolate -mt-14 overflow-hidden bg-(--nacht) lg:-mt-16">
+            <Spielszene
+                horizont={0.3}
+                horizontSchmal={0.66}
+                schilder="schiri"
+                knopf="right-4 bottom-24 lg:right-8"
+                schleier="bg-[linear-gradient(to_bottom,rgb(3_11_7/0.8),transparent_66%)] lg:bg-[linear-gradient(to_right,rgb(3_11_7/0.95),rgb(3_11_7/0.72)_34%,transparent_60%)]"
             />
-            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(3_11_7/0.8),transparent_66%)] lg:bg-[linear-gradient(to_right,rgb(3_11_7/0.95),rgb(3_11_7/0.72)_34%,transparent_60%)]"/>
             <div className="app-rahmen flex min-h-[43rem] flex-col pt-24 pb-24 lg:min-h-[35rem] lg:justify-center lg:pt-20">
                 {children}
             </div>
@@ -269,7 +264,7 @@ export function DashboardPage() {
         <AppShell
             titel="Übersicht"
             buehne={(
-                <Buehne match={naechstes}>
+                <Buehne>
                     {isLoading ? (
                         <p className="flex items-center gap-2.5"><Loader2 className="size-5 animate-spin"/>Lade Übersicht...</p>
                     ) : naechstes ? (

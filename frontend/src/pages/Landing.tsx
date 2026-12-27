@@ -2,7 +2,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronDown} from 'lucide-react';
 import {Marke} from '@/components/Marke';
-import {Stadion} from '@/components/stadion/Stadion';
+import {Spielszene} from '@/components/spielszene/Spielszene';
 import {Vorschau} from '@/components/landing/Vorschau';
 import {FAIRPLAY, FAQS, FUNKTIONEN, SCHRITTE, SPESENSAETZE} from '@/components/landing/inhalte';
 import {kopfzeile} from '@/components/tabelle';
@@ -38,12 +38,6 @@ function Kopfzeile({angemeldet}: {angemeldet: boolean}) {
     );
 }
 
-/** Horizon low enough that the headline stands above the match */
-const KAMERA = {horizont: 0.49, ausschnitt: 122};
-const KAMERA_SCHMAL = {horizont: 0.58, ausschnitt: 110, folgen: 0.7};
-/** Close to the touchline, for the end of the page */
-const KAMERA_TIEF = {hoehe: 13, abstand: 16, neigung: 0.26, drehung: 0.35, ausschnitt: 66, horizont: 0.42, mitte: 0.62, folgen: 0.8};
-
 /** Number of recorded matches; nothing is shown until - or unless - it arrives */
 function useErfassteSpiele(): number | null {
     const [spiele, setSpiele] = useState<number | null>(null);
@@ -73,11 +67,14 @@ function Hero({angemeldet}: {angemeldet: boolean}) {
 
     return (
         <>
-            {/* The header lies on top of the stadium, hence the negative margin */}
-            <section className="auf-platz relative isolate -mt-16 flex min-h-[44rem] flex-col overflow-hidden bg-(--platz) sm:h-[min(100svh,60rem)]">
-                <Stadion className="-z-10" kamera={KAMERA} schmal={KAMERA_SCHMAL}/>
-                {/* Keeps the text readable above the pitch */}
-                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(3_11_7/0.7),transparent_52%)]"/>
+            {/* The header lies on top of the scene, hence the negative margin */}
+            <section className="auf-platz relative isolate -mt-16 flex min-h-[44rem] flex-col overflow-hidden bg-(--nacht) sm:h-[min(100svh,60rem)]">
+                <Spielszene
+                    horizont={0.47}
+                    horizontSchmal={0.6}
+                    knopf="right-4 bottom-28 sm:right-6 sm:bottom-40"
+                    schleier="bg-[linear-gradient(to_bottom,rgb(3_11_7/0.7),rgb(3_11_7/0.5)_40%,transparent_54%)]"
+                />
                 <div className={cn(RAHMEN, 'pt-28 sm:pt-32')}>
                     <h1 className="font-display text-[clamp(1.8rem,0.5rem+5.6vw,5.4rem)] leading-[0.98] font-extrabold">
                         Deine Schiri-Saison{' '}
@@ -227,8 +224,13 @@ function Abschluss({angemeldet}: {angemeldet: boolean}) {
     return (
         <footer className={cn(RAHMEN, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]')}>
             <div className="platz auf-platz relative isolate overflow-hidden min-h-[34rem] rounded-xl px-6 py-12 sm:px-12 sm:py-14">
-                <Stadion className="-z-10" kamera={KAMERA_TIEF}/>
-                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(3_11_7/0.85),rgb(3_11_7/0.4)_45%,transparent_75%)]"/>
+                <Spielszene
+                    horizont={0.36}
+                    horizontSchmal={0.6}
+                    schilder="keine"
+                    nurStandbild
+                    schleier="bg-[linear-gradient(to_right,rgb(3_11_7/0.85),rgb(3_11_7/0.4)_45%,transparent_75%)]"
+                />
                 <h2 className="max-w-xl font-display text-3xl leading-[1.02] font-extrabold sm:text-5xl">
                     Bereit für deine nächste Ansetzung
                 </h2>
