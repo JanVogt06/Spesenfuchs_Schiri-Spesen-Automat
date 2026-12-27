@@ -10,8 +10,8 @@ export function SettingsPage() {
             titel="Einstellungen"
             beschreibung="DFBnet-Zugang, Passwort, Darstellung und Installation als App."
         >
-            {/* Settings Cards Grid */}
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            {/* Two pairs of similar content, so that both cards of a row are equally high */}
+            <div className="grid gap-4 lg:grid-cols-2">
                 {/* DFB Credentials */}
                 <DFBCredentialsForm/>
 

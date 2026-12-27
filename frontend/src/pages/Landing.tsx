@@ -223,7 +223,7 @@ function Fragen() {
 function Abschluss({angemeldet}: {angemeldet: boolean}) {
     return (
         <footer className={cn(RAHMEN, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]')}>
-            <div className="platz auf-platz relative isolate overflow-hidden min-h-[34rem] rounded-xl px-6 py-12 sm:px-12 sm:py-14">
+            <div className="auf-platz relative isolate overflow-hidden bg-(--nacht) min-h-[34rem] rounded-xl px-6 py-12 sm:px-12 sm:py-14">
                 <Spielszene
                     horizont={0.36}
                     horizontSchmal={0.6}

@@ -3,8 +3,8 @@ import {Link} from 'react-router-dom';
 import {Check, ChevronDown, Download} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
-import {Datumsfeld} from '@/components/Datumsfeld';
 import {MatchDetails} from '@/components/matches/MatchDetails';
+import {Spielzeile} from '@/components/matches/Spielzeile';
 import {useFahrtkosten} from '@/hooks/useFahrtkosten';
 import {anpfiffText} from '@/lib/datum';
 import type {MatchData} from '@/lib/matches';
@@ -24,6 +24,29 @@ interface MatchCardProps {
     onSaved?: () => void;
 }
 
+/** The fees of the match, the user's own in front; keeps its place while the amount is open */
+function Satz({spesen, rolle}: {spesen: MatchData['_spesen']; rolle?: string | null}) {
+    const saetze = spesen?.sr_formatted
+        ? [
+            {name: 'SR', betrag: spesen.sr_formatted, eigener: !rolle?.startsWith('SRA')},
+            ...((spesen.sra_count ?? 0) > 0 && spesen.sra_formatted
+                ? [{name: 'SRA', betrag: spesen.sra_formatted, eigener: !!rolle?.startsWith('SRA')}]
+                : []),
+        ]
+        : [];
+    return (
+        <div className="flex items-baseline gap-x-4 text-sm tabular-nums max-sm:w-full max-sm:border-t max-sm:pt-3 lg:w-28 lg:flex-col lg:items-end">
+            {saetze.length > 0 ? saetze.map((satz) => (
+                <p key={satz.name} className={satz.eigener ? 'font-semibold' : 'text-muted-foreground'}>
+                    <span className="font-normal text-muted-foreground">{satz.name}</span> {satz.betrag}
+                </p>
+            )) : (
+                <p className="text-muted-foreground" title={spesen?.hinweis ?? undefined}>Betrag offen</p>
+            )}
+        </div>
+    );
+}
+
 export function MatchCard({
     match, index, onDownload, laufendeFormate, selected, onToggleSelected, onSaved,
 }: MatchCardProps) {
@@ -32,8 +55,7 @@ export function MatchCard({
 
     const titel = spielTitel(match, `Spiel ${index + 1}`);
     const info = match.spiel_info ?? {};
-    const spesen = match._spesen;
-    const mitAssistenten = (spesen?.sra_count ?? 0) > 0;
+    const ort = match.spielstaette?.name;
     const bericht = match._spielbericht;
 
     /**
@@ -71,37 +93,28 @@ export function MatchCard({
                 selected && 'border-primary ring-1 ring-primary hover:border-primary',
             )}
         >
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:px-5">
-                <Datumsfeld iso={match._datum} uhrzeit={anstossText(match)}/>
-
-                <div className="min-w-0 flex-1">
-                    <h3 className="text-base leading-snug font-semibold break-words">{titel}</h3>
-                    <p className="text-sm break-words text-muted-foreground">
-                        {[match._eigene_rolle, info.spielklasse, info.mannschaftsart].filter(Boolean).join(' · ')
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5 lg:flex-nowrap lg:gap-x-6">
+                <div className="flex w-full min-w-0 items-center gap-4 lg:w-auto lg:flex-1">
+                    <Spielzeile
+                        iso={match._datum}
+                        uhrzeit={anstossText(match)}
+                        heim={info.heim_team}
+                        gast={info.gast_team}
+                        titel={titel}
+                        info={[match._eigene_rolle, info.spielklasse, info.mannschaftsart].filter(Boolean).join(' · ')
                             || anpfiffText(info.anpfiff)}
-                    </p>
-                    {match.spielstaette?.name && (
-                        <p className="text-sm break-words text-muted-foreground">{match.spielstaette.name}</p>
-                    )}
-                    {spesen?.sr_formatted && (
-                        <p className="mt-1 text-sm tabular-nums">
-                            SR <span className="font-semibold">{spesen.sr_formatted}</span>
-                            {mitAssistenten && spesen.sra_formatted && (
-                                <>, SRA <span className="font-semibold">{spesen.sra_formatted}</span></>
-                            )}
-                        </p>
-                    )}
-                    {match._missing_since && (
-                        <p
-                            className="mt-1 text-sm font-semibold text-destructive"
-                            title="Dieses Spiel stand beim letzten Abruf nicht mehr in deiner DFBnet-Ansetzung."
-                        >
-                            Nicht mehr angesetzt
-                        </p>
-                    )}
+                        ort={match._missing_since ? (
+                            <span title="Dieses Spiel stand beim letzten Abruf nicht mehr in deiner DFBnet-Ansetzung.">
+                                <span className="font-semibold text-destructive">Nicht mehr angesetzt</span>
+                                {ort && ` · ${ort}`}
+                            </span>
+                        ) : ort}
+                    />
                 </div>
 
-                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+                <Satz spesen={match._spesen} rolle={match._eigene_rolle}/>
+
+                <div className="flex shrink-0 items-center gap-2 max-lg:ml-auto max-sm:w-full">
                     {bericht && (
                         <Button asChild size="sm" variant="outline">
                             <Link to={spielberichtPfad(bericht.id, 'spesen')} title="Spielbericht aus DFBnet öffnen">
@@ -114,6 +127,7 @@ export function MatchCard({
                         disabled={laufendeFormate.includes('docx')}
                         size="sm"
                         variant="outline"
+                        className="min-w-20"
                     >
                         <Download className="size-3.5"/>
                         {laufendeFormate.includes('docx')
@@ -125,6 +139,7 @@ export function MatchCard({
                         disabled={laufendeFormate.includes('pdf')}
                         variant="outline"
                         size="sm"
+                        className="min-w-18"
                     >
                         <Download className="size-3.5"/>
                         {laufendeFormate.includes('pdf') ? 'Erstelle...' : 'PDF'}

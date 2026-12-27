@@ -1,4 +1,3 @@
-import {Abschnitt, Feld} from '@/components/Abschnitt';
 import type {Stammdaten} from '@/lib/stammdaten';
 
 interface StammdatenCardProps {
@@ -119,13 +118,20 @@ export function StammdatenCard({daten}: StammdatenCardProps) {
 
     return (
         <div className="space-y-4">
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            {/* One surface instead of a card each: how many fields DFBnet fills in differs from section to section */}
+            <div className="flaeche divide-y">
                 {abschnitte.map((abschnitt) => (
-                    <Abschnitt key={abschnitt.titel} titel={abschnitt.titel}>
-                        {abschnitt.felder.map((key) => (
-                            <Feld key={key} label={formatFieldName(key)}>{String(daten[key])}</Feld>
-                        ))}
-                    </Abschnitt>
+                    <section key={abschnitt.titel} className="grid gap-x-8 gap-y-3 p-4 sm:p-6 lg:grid-cols-[14rem_1fr]">
+                        <h2 className="text-base leading-snug font-semibold tracking-tight">{abschnitt.titel}</h2>
+                        <dl className="grid gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2 sm:gap-y-5 xl:grid-cols-3">
+                            {abschnitt.felder.map((key) => (
+                                <div key={key} className="grid grid-cols-[8.5rem_1fr] gap-3 sm:block">
+                                    <dt className="text-muted-foreground">{formatFieldName(key)}</dt>
+                                    <dd className="min-w-0 font-medium break-words sm:mt-0.5 sm:text-base">{String(daten[key])}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
                 ))}
             </div>
 

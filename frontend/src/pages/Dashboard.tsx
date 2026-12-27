@@ -2,9 +2,9 @@ import {useState, useEffect, useCallback, useMemo, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {Loader2} from 'lucide-react';
 import {Abschnitt, Feld} from '@/components/Abschnitt';
-import {Datumsfeld} from '@/components/Datumsfeld';
 import {KartenZahl} from '@/components/Karten';
 import {Meldung} from '@/components/Meldung';
+import {Spielzeile} from '@/components/matches/Spielzeile';
 import {MiniBalken, MiniLinie} from '@/components/Mini';
 import {Spielszene} from '@/components/spielszene/Spielszene';
 import {AppShell} from '@/components/layout/AppShell';
@@ -15,7 +15,7 @@ import {getBeobachtungen, notenVerlauf, type BeobachtungsDaten} from '@/lib/beob
 import {abstandText, zerlegeDatum} from '@/lib/datum';
 import {fehlertext} from '@/lib/fehler';
 import {getAllMatches, type MatchData} from '@/lib/matches';
-import {anstossText, frueherZuerst, heuteIso, spielTitel} from '@/lib/spieleliste';
+import {anstossText, frueherZuerst, heuteIso} from '@/lib/spieleliste';
 import {getSaisons, getSaison, summeKarten, type SaisonDetails} from '@/lib/saison';
 import {getStatistik, monatsName, type Statistik} from '@/lib/statistik';
 
@@ -85,17 +85,16 @@ function NaechstesSpiel({match, heute}: {match: MatchData; heute: string}) {
 
 function WeiteresSpiel({match}: {match: MatchData}) {
     return (
-        <li className="flex gap-4 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
-            <Datumsfeld iso={match._datum} uhrzeit={anstossText(match)}/>
-            <div className="min-w-0 self-center text-sm">
-                <p className="text-base leading-snug font-semibold break-words">{spielTitel(match, 'Turnier')}</p>
-                <p className="text-muted-foreground">
-                    {[match._eigene_rolle, klasseText(match)].filter(Boolean).join(' · ')}
-                </p>
-                {match.spielstaette?.name && (
-                    <p className="break-words text-muted-foreground">{match.spielstaette.name}</p>
-                )}
-            </div>
+        <li className="flex items-center gap-4 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
+            <Spielzeile
+                iso={match._datum}
+                uhrzeit={anstossText(match)}
+                heim={match.spiel_info.heim_team}
+                gast={match.spiel_info.gast_team}
+                titel="Turnier"
+                info={[match._eigene_rolle, klasseText(match)].filter(Boolean).join(' · ')}
+                ort={match.spielstaette?.name}
+            />
         </li>
     );
 }
@@ -159,8 +158,8 @@ function SaisonKacheln({saison, statistik, beobachtungen}: {
                     />
                 </Kachel>
             )}
-            <Kachel ziel="/saison" label="Karten je Spiel" wert={spiele.length > 0 ? zahlText(karten.gesamt / spiele.length, 1) : '–'}>
-                <KartenZahl gelb={karten.gelb} gelbrot={karten.gelbrot} rot={karten.rot} className="flex-wrap text-lg font-semibold"/>
+            <Kachel ziel="/saison" label="Karten je Spiel" wert={spiele.length > 0 ? zahlText(karten.gesamt / spiele.length, 1) : '–'} zusatz="Gelb, Gelb-Rot und Rot">
+                <KartenZahl gelb={karten.gelb} gelbrot={karten.gelbrot} rot={karten.rot} className="h-12 items-end text-lg leading-none font-semibold"/>
             </Kachel>
             {noten && note && (
                 <Kachel
@@ -293,7 +292,7 @@ export function DashboardPage() {
                 <div className="space-y-4">
                     {saison && <SaisonKacheln saison={saison} statistik={statistik} beobachtungen={beobachtungen}/>}
 
-                    <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+                    <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
                         <Abschnitt titel="Danach" rechts={<Link to="/spiele" className={mehrLink}>Alle Spiele</Link>}>
                             {danach.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">Keine weitere Ansetzung.</p>
@@ -305,6 +304,7 @@ export function DashboardPage() {
                         <Abschnitt
                             titel={saison ? `Saison ${saison.saison}` : 'Saison'}
                             rechts={<Link to="/saison" className={mehrLink}>Details</Link>}
+                            gefuellt
                         >
                             {saison ? <SaisonStand saison={saison}/> : (
                                 <p className="text-sm text-muted-foreground">Noch keine Saisondaten abgerufen.</p>

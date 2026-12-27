@@ -12,10 +12,12 @@ interface AbschnittProps {
     className?: string;
     /** Tables bring their own spacing and run up to the edge */
     randlos?: boolean;
+    /** Next to a taller block the rows share the height instead of leaving a gap below */
+    gefuellt?: boolean;
 }
 
 /** A block of a page: title line, content */
-export function Abschnitt({titel, zusatz, rechts, children, className, randlos}: AbschnittProps) {
+export function Abschnitt({titel, zusatz, rechts, children, className, randlos, gefuellt}: AbschnittProps) {
     return (
         <Card className={cn('gap-0 overflow-hidden py-0', className)}>
             <CardHeader className="flex flex-row items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
@@ -25,7 +27,10 @@ export function Abschnitt({titel, zusatz, rechts, children, className, randlos}:
                 </div>
                 {rechts && <div className="shrink-0 text-sm text-muted-foreground">{rechts}</div>}
             </CardHeader>
-            <CardContent className={randlos ? 'px-0 pt-2' : 'px-4 pt-3 pb-4 sm:px-5 sm:pb-5'}>{children}</CardContent>
+            <CardContent className={cn(
+                randlos ? 'px-0 pt-2' : 'px-4 pt-3 pb-4 sm:px-5 sm:pb-5',
+                gefuellt && 'flex flex-1 flex-col *:flex-1 *:content-center',
+            )}>{children}</CardContent>
         </Card>
     );
 }

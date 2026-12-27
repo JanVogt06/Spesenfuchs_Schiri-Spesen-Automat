@@ -39,7 +39,7 @@ function Spielklassen({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                     <tr className={kopfzeile}>
                         <th className="px-4 py-2 text-left sm:px-5">Spielklasse</th>
                         {gruppen.map(({gruppe, label}) => (
-                            <th key={gruppe} className="px-3 py-2 text-right">{label}</th>
+                            <th key={gruppe} className="px-3 py-2 text-right last:pr-4 sm:last:pr-5">{label}</th>
                         ))}
                     </tr>
                 </thead>
@@ -50,7 +50,7 @@ function Spielklassen({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                             {gruppen.map(({gruppe}) => {
                                 const x = s.schnitte.find((y) => y.gruppe === gruppe);
                                 return (
-                                    <td key={gruppe} className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td key={gruppe} className="px-3 py-2 text-right last:pr-4 sm:last:pr-5 whitespace-nowrap">
                                         {x ? (
                                             <>
                                                 <span className="font-mono">{formatSchnitt(x.schnitt)}</span>
@@ -92,7 +92,7 @@ function Einzelliste({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                             <th className="px-3 py-2 text-center">Erg.</th>
                             <th className="px-4 py-2 text-left sm:px-5">Rolle</th>
                             <th className="px-4 py-2 text-left sm:px-5">Beobachter</th>
-                            <th className="px-3 py-2 text-right">Note</th>
+                            <th className="py-2 pr-4 pl-3 text-right sm:pr-5">Note</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -107,7 +107,7 @@ function Einzelliste({beobachtungen}: {beobachtungen: Beobachtung[]}) {
                                 <td className="px-3 py-2 text-center font-mono whitespace-nowrap">{b.ergebnis}</td>
                                 <td className="px-4 py-2 whitespace-nowrap sm:px-5">{ROLLEN_NAMEN[b.rolle] ?? b.rolle}</td>
                                 <td className="px-4 py-2 sm:px-5">{b.beobachter}</td>
-                                <td className="px-3 py-2 text-right font-mono">{b.note_text || b.note}</td>
+                                <td className="py-2 pr-4 pl-3 text-right font-mono sm:pr-5">{b.note_text || b.note}</td>
                             </tr>
                         ))}
                     </tbody>

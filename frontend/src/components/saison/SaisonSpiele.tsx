@@ -1,6 +1,6 @@
 import {Abschnitt} from '@/components/Abschnitt';
-import {Datumsfeld} from '@/components/Datumsfeld';
 import {Karte, KartenZahl, type Kartenart} from '@/components/Karten';
+import {Spielzeile} from '@/components/matches/Spielzeile';
 import {summenzeile} from '@/components/tabelle';
 import {Link} from 'react-router-dom';
 import {Paperclip} from 'lucide-react';
@@ -48,6 +48,28 @@ const KARTEN: {feld: keyof SaisonSpiel; art: Kartenart; titel: string}[] = [
     {feld: 'gast_gelbrot', art: 'gelbrot', titel: 'Gast: Gelb-Rote Karten'},
     {feld: 'gast_rot', art: 'rot', titel: 'Gast: Rote Karten'},
 ];
+
+/** Cards of both teams on one line */
+function Kartenstand({spiel}: {spiel: SaisonSpiel}) {
+    const seiten = (['heim', 'gast'] as const).filter((seite) =>
+        spiel[`${seite}_gelb`] || spiel[`${seite}_gelbrot`] || spiel[`${seite}_rot`]);
+    if (seiten.length === 0) return 'Keine Karten';
+    return (
+        <span className="flex gap-x-4">
+            {seiten.map((seite) => (
+                <span key={seite} className="inline-flex gap-1.5">
+                    {seite === 'heim' ? 'Heim' : 'Gast'}
+                    <KartenZahl
+                        gelb={spiel[`${seite}_gelb`]}
+                        gelbrot={spiel[`${seite}_gelbrot`]}
+                        rot={spiel[`${seite}_rot`]}
+                        className="text-foreground"
+                    />
+                </span>
+            ))}
+        </span>
+    );
+}
 
 export function SaisonSpiele({spiele}: SaisonSpieleProps) {
     if (spiele.length === 0) {
@@ -162,33 +184,21 @@ export function SaisonSpiele({spiele}: SaisonSpieleProps) {
             <ul className="lg:hidden">
                 {spiele.map((spiel) => (
                     <li key={spiel.id} className="flex gap-3 border-b px-4 py-4 text-sm last:border-b-0">
-                        <Datumsfeld iso={spiel.datum} uhrzeit={spiel.uhrzeit}/>
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-3">
-                                <p className="text-base leading-snug font-semibold break-words">{spiel.heim} – {spiel.gast}</p>
-                                <span className="shrink-0 text-lg leading-snug font-semibold tabular-nums">
-                                    {spiel.ergebnis}
-                                </span>
-                            </div>
-                            <p className="text-muted-foreground">
-                                {[spiel.eigene_rolle, spiel.liga].filter(Boolean).join(' · ')}
-                            </p>
-                            <p className="mt-1 flex flex-wrap gap-x-4">
-                                {(['heim', 'gast'] as const).map((seite) => (
-                                    <span key={seite} className="inline-flex gap-1.5 not-has-[.karte]:hidden">
-                                        <span className="text-muted-foreground">{seite === 'heim' ? 'Heim' : 'Gast'}</span>
-                                        <KartenZahl
-                                            gelb={spiel[`${seite}_gelb`]}
-                                            gelbrot={spiel[`${seite}_gelbrot`]}
-                                            rot={spiel[`${seite}_rot`]}
-                                        />
-                                    </span>
-                                ))}
-                            </p>
+                        <Spielzeile
+                            iso={spiel.datum}
+                            uhrzeit={spiel.uhrzeit}
+                            heim={spiel.heim}
+                            gast={spiel.gast}
+                            info={[spiel.eigene_rolle, spiel.liga].filter(Boolean).join(' · ')}
+                            ort={<Kartenstand spiel={spiel}/>}
+                        >
                             {spiel.gespann.length > 0 && (
                                 <p className="mt-1 break-words text-muted-foreground">{gespannText(spiel)}</p>
                             )}
-                            <BerichtButton spiel={spiel} className="mt-2.5"/>
+                        </Spielzeile>
+                        <div className="flex shrink-0 flex-col items-end gap-3">
+                            <span className="font-display text-xl leading-snug font-extrabold tabular-nums">{spiel.ergebnis}</span>
+                            <BerichtButton spiel={spiel}/>
                         </div>
                     </li>
                 ))}

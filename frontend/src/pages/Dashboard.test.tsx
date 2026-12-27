@@ -237,7 +237,7 @@ describe('DashboardPage - Ansetzungen', () => {
 
         expect(naechstes().getByRole('heading')).toHaveTextContent('Heute gegen X');
         expect(naechstes().getByText('heute')).toBeInTheDocument();
-        expect(karte('Danach').getAllByText(/ – X$/).map((el) => el.textContent))
+        expect(karte('Danach').getAllByRole('heading', {name: / – X$/}).map((el) => el.textContent))
             .toEqual(['Zweiter – X', 'Dritter – X', 'Vierter – X']);
         expect(screen.queryByText(/Vorbei|Abgesetzt|Ohne Datum|Fuenfter/)).not.toBeInTheDocument();
     });
@@ -252,7 +252,7 @@ describe('DashboardPage - Ansetzungen', () => {
 
         expect(naechstes().getByText('Morgens')).toBeInTheDocument();
         expect(naechstes().getByText('09:30')).toBeInTheDocument();
-        expect(karte('Danach').getAllByText(/ – X$/).map((el) => el.textContent))
+        expect(karte('Danach').getAllByRole('heading', {name: / – X$/}).map((el) => el.textContent))
             .toEqual(['Mittags – X', 'Abends – X']);
     });
 

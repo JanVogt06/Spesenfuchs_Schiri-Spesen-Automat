@@ -52,8 +52,8 @@ describe('MatchList - Zeitraum, Suche und Monate', () => {
         expect(knopf(/Kommend/)).toHaveTextContent('2');
         expect(knopf(/Vergangen/)).toHaveTextContent('2');
         expect(monate()).toEqual(['November 2026', 'Dezember 2026']);
-        expect(screen.getByText('FC November – SV Gast')).toBeInTheDocument();
-        expect(screen.queryByText('FC Vorbei – SV Gast')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'FC November – SV Gast'})).toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'FC Vorbei – SV Gast'})).not.toBeInTheDocument();
     });
 
     it('wechselt zu den vergangenen Spielen, juengstes zuerst', async () => {
@@ -64,14 +64,14 @@ describe('MatchList - Zeitraum, Suche und Monate', () => {
 
         expect(knopf(/Vergangen/)).toHaveAttribute('aria-pressed', 'true');
         expect(monate()).toEqual(['November 2026', 'Oktober 2026']);
-        expect(screen.getByText('FC Vorbei – SV Gast')).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'FC Vorbei – SV Gast'})).toBeInTheDocument();
     });
 
     it('beginnt ohne kommende Ansetzung bei den vergangenen Spielen', () => {
         zeige([spiel('2026-11-01', 'FC Vorbei')]);
 
         expect(knopf(/Vergangen/)).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByText('FC Vorbei – SV Gast')).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'FC Vorbei – SV Gast'})).toBeInTheDocument();
     });
 
     it('filtert ueber die Suche und passt die Anzahl an', async () => {
@@ -86,5 +86,19 @@ describe('MatchList - Zeitraum, Suche und Monate', () => {
 
         await user.click(knopf(/Vergangen/));
         expect(screen.getByText('Keine vergangenen Spiele zu „dezember“.')).toBeInTheDocument();
+    });
+
+    it('nennt ein verschwundenes Spiel in der Zeile der Spielstaette statt in einer eigenen', () => {
+        const weg = spiel('2026-12-05', 'FC Dezember');
+        zeige([{...weg, spielstaette: {name: 'Waldstadion'}, _missing_since: '2026-11-20T03:00:00'}]);
+
+        expect(screen.getByText('Nicht mehr angesetzt').closest('p')).toHaveTextContent('Nicht mehr angesetzt · Waldstadion');
+    });
+
+    it('haelt den Platz fuer den Satz frei, solange er offen ist', () => {
+        zeige([spiel('2026-12-05', 'FC Dezember')]);
+
+        expect(screen.getByText('Betrag offen')).toBeInTheDocument();
+        expect(screen.getByText('Spielstätte offen')).toBeInTheDocument();
     });
 });

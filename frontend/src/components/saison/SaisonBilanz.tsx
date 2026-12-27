@@ -23,7 +23,7 @@ export function SaisonBilanz({einsaetze, lehrgaenge}: SaisonBilanzProps) {
     const summe = einsaetze.find((e) => e.rolle === 'Summe');
 
     return (
-        <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
             <Abschnitt titel="Anrechenbare Einsätze" randlos>
                 {zeilen.length === 0 ? (
                     <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">
@@ -70,7 +70,7 @@ export function SaisonBilanz({einsaetze, lehrgaenge}: SaisonBilanzProps) {
                 )}
             </Abschnitt>
 
-            <Abschnitt titel="Lehrabende und Prüfungen">
+            <Abschnitt titel="Lehrabende und Prüfungen" gefuellt>
                 {lehrgaenge ? (
                     (Object.keys(LEHRGANG_NAMEN) as (keyof typeof LEHRGANG_NAMEN)[]).map((feld) => (
                         <Feld key={feld} label={LEHRGANG_NAMEN[feld]} zahl>{wert(lehrgaenge[feld])}</Feld>

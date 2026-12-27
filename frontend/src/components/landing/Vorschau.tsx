@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {Auswahl} from '@/components/Auswahl';
-import {Datumsfeld} from '@/components/Datumsfeld';
 import {KartenZahl} from '@/components/Karten';
+import {Spielzeile} from '@/components/matches/Spielzeile';
 import {MiniLinie} from '@/components/Mini';
 import {Musterabrechnung} from './Musterabrechnung';
 
@@ -12,9 +12,9 @@ import {Musterabrechnung} from './Musterabrechnung';
   yellow cards a match.
 */
 const SPIELE = [
-    {datum: '2026-09-12', zeit: '15:00', titel: 'FC Beispielstadt – SV Musterdorf', info: 'SR · Kreisoberliga · Herren', ort: 'Sportplatz Am Wald', geld: 'SR 30,00 €, SRA 25,00 €'},
-    {datum: '2026-09-19', zeit: '14:00', titel: 'SpVgg Eichenfeld – 1. FC Steinbach', info: 'SRA 1 · Landesklasse · Herren', ort: 'Stadion der Freundschaft', geld: 'SR 40,00 €, SRA 30,00 €'},
-    {datum: '2026-09-27', zeit: '10:30', titel: 'SG Oberes Tal – TSV Blau-Weiß', info: 'SR · Verbandsliga · A-Junioren', ort: 'Kunstrasenplatz Süd', geld: 'SR 25,00 €, SRA 20,00 €'},
+    {datum: '2026-09-12', zeit: '15:00', heim: 'FC Beispielstadt', gast: 'SV Musterdorf', info: 'SR · Kreisoberliga · Herren', ort: 'Sportplatz Am Wald', geld: 'SR 30,00 €, SRA 25,00 €'},
+    {datum: '2026-09-19', zeit: '14:00', heim: 'SpVgg Eichenfeld', gast: '1. FC Steinbach', info: 'SRA 1 · Landesklasse · Herren', ort: 'Stadion der Freundschaft', geld: 'SR 40,00 €, SRA 30,00 €'},
+    {datum: '2026-09-27', zeit: '10:30', heim: 'SG Oberes Tal', gast: 'TSV Blau-Weiß', info: 'SR · Verbandsliga · A-Junioren', ort: 'Kunstrasenplatz Süd', geld: 'SR 25,00 €, SRA 20,00 €'},
 ];
 
 const BERICHTE = [
@@ -68,12 +68,7 @@ function Ansetzungen() {
         <ul className="divide-y">
             {SPIELE.map((spiel) => (
                 <li key={spiel.datum} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0 sm:gap-6">
-                    <Datumsfeld iso={spiel.datum} uhrzeit={spiel.zeit}/>
-                    <div className="min-w-0 flex-1 text-sm">
-                        <p className="text-base leading-snug font-semibold sm:text-lg">{spiel.titel}</p>
-                        <p className="mt-0.5 text-muted-foreground">{spiel.info}</p>
-                        <p className="text-muted-foreground">{spiel.ort}</p>
-                    </div>
+                    <Spielzeile iso={spiel.datum} uhrzeit={spiel.zeit} heim={spiel.heim} gast={spiel.gast} info={spiel.info} ort={spiel.ort}/>
                     <p className="hidden text-sm font-medium tabular-nums md:block">{spiel.geld}</p>
                 </li>
             ))}

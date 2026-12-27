@@ -35,7 +35,7 @@ function Tabelle({staffel}: {staffel: Staffel}) {
                         <th className="hidden w-10 px-2 py-2 text-right sm:table-cell">N</th>
                         <th className="w-16 px-2 py-2 text-right">Tore</th>
                         <th className="hidden w-12 px-2 py-2 text-right sm:table-cell">Diff</th>
-                        <th className="w-12 px-3 py-2 text-right">Pkt</th>
+                        <th className="w-12 py-2 pr-4 pl-2 text-right sm:w-16 sm:pr-5">Pkt</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -55,7 +55,7 @@ function Tabelle({staffel}: {staffel: Staffel}) {
                             <td className="hidden px-2 py-2 text-right tabular-nums text-muted-foreground sm:table-cell">
                                 {tordifferenz(platz)}
                             </td>
-                            <td className="px-3 py-2 text-right font-semibold tabular-nums">{platz.punkte}</td>
+                            <td className="py-2 pr-4 pl-2 text-right font-semibold tabular-nums sm:pr-5">{platz.punkte}</td>
                         </tr>
                     ))}
                 </tbody>
