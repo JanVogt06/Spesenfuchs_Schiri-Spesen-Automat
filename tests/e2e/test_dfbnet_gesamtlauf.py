@@ -66,6 +66,40 @@ def _entpackt(inhalt: bytes) -> bytes:
         return b"".join(archiv.read(name) for name in archiv.namelist() if name.endswith(".xml"))
 
 
+def _beobachte_beobachtungen(monkeypatch) -> dict:
+    """
+    Notes how far reading the observations gets.
+
+    The fetch swallows errors there on purpose, and the reason only goes to the
+    log, which must not appear in the pipeline. "Beobachtungen gelesen" alone
+    therefore does not say whether DFBnet no longer offers the module, does not
+    open it or answers the search differently than before.
+    """
+    from scraper import dfb_scraper
+
+    weg = {"im Menue": False, "geoeffnet": False, "durchsucht": False}
+    finde_module, lies_quelle = dfb_scraper.finde_module, dfb_scraper.lies_quelle
+
+    def finde(page):
+        module = finde_module(page)
+        weg["im Menue"] = bool(module)
+        return module
+
+    def lies(page, quelle, modul_url, saisons_fuer, progress_callback=None):
+        def gemerkt(name, angebotene):
+            # Only called once the search form is there
+            weg["geoeffnet"] = True
+            return saisons_fuer(name, angebotene)
+
+        ergebnis = lies_quelle(page, quelle, modul_url, gemerkt, progress_callback)
+        weg["durchsucht"] = weg["durchsucht"] or bool(ergebnis)
+        return ergebnis
+
+    monkeypatch.setattr(dfb_scraper, "finde_module", finde)
+    monkeypatch.setattr(dfb_scraper, "lies_quelle", lies)
+    return weg
+
+
 def _gesamtlauf(user_id: int, monkeypatch) -> dict:
     """The retrieval and all checks; check -> passed (only yes/no)."""
     import main
@@ -84,6 +118,8 @@ def _gesamtlauf(user_id: int, monkeypatch) -> dict:
     monkeypatch.setattr(main, "get_komplette_saisons", lambda uid: set(frueher))
     monkeypatch.setattr(main, "get_fertige_beobachtungs_saisons", lambda uid, quelle: set(frueher))
     monkeypatch.setattr(main, "get_fertige_bericht_saisons", lambda uid: set(frueher))
+
+    beobachtungsweg = _beobachte_beobachtungen(monkeypatch)
 
     main.scrape_matches(
         username=os.environ["DFB_USERNAME"],
@@ -107,6 +143,9 @@ def _gesamtlauf(user_id: int, monkeypatch) -> dict:
                                                 stammdaten.get("schiedsrichter_seit") or ""))
                               and bool(stammdaten.get("sr_gebiet")),
         "laufende Saison gelesen": bool(saison.get("einsaetze")),
+        "Beobachtungsmodul im Menue": beobachtungsweg["im Menue"],
+        "Beobachtungsmodul geoeffnet": beobachtungsweg["geoeffnet"],
+        "Beobachtungen durchsucht": beobachtungsweg["durchsucht"],
         "Beobachtungen gelesen": _anzahl(
             "SELECT COUNT(*) FROM beobachtung_saisons WHERE user_id = ?", user_id) > 0,
         "Einsatzplan der Spielberichte gelesen": _anzahl(
