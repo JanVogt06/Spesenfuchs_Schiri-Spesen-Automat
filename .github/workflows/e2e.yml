@@ -29,13 +29,14 @@ jobs:
     name: Gesamtlauf gegen DFBnet
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      DFB_USERNAME: ${{ secrets.DFB_USERNAME }}
-      DFB_PASSWORD: ${{ secrets.DFB_PASSWORD }}
+    # The credentials only reach the two steps that need them, not the installed packages
     steps:
       # Forks and repos without secrets: skip instead of turning red
       - name: Check credentials
         id: zugang
+        env:
+          DFB_USERNAME: ${{ secrets.DFB_USERNAME }}
+          DFB_PASSWORD: ${{ secrets.DFB_PASSWORD }}
         run: |
           if [ -n "$DFB_USERNAME" ] && [ -n "$DFB_PASSWORD" ]; then
             echo "vorhanden=true" >> "$GITHUB_OUTPUT"
@@ -66,17 +67,14 @@ jobs:
           python -m playwright install --with-deps chromium
 
       # The repository is public, and so is this log. NOTHING that was read
-      # from DFBnet may appear here - not even counts.
-      # --show-capture=no: the scraper's loggers write teams and dates;
-      # --tb=no and -p no:warnings: no values from tracebacks or warnings.
-      # The test only reports a pass or the names of the failed checks. No
-      # artifacts, no summary - the throwaway database contains real data and
-      # stays on the runner.
+      # from DFBnet may appear here - not even counts. lauf.py throws away
+      # everything the test writes and prints only fixed sentences. Never call
+      # pytest directly here, and add no artifacts and no summary: the throwaway
+      # database contains real data and stays on the runner.
       - name: Run end-to-end test
         if: steps.zugang.outputs.vorhanden == 'true'
         env:
           SPESENFUCHS_E2E: '1'
-        run: >
-          python -m pytest tests/e2e -m e2e -q
-          -p no:cacheprovider -p no:warnings --show-capture=no --tb=no
-          -o addopts="--strict-markers -rfE"
+          DFB_USERNAME: ${{ secrets.DFB_USERNAME }}
+          DFB_PASSWORD: ${{ secrets.DFB_PASSWORD }}
+        run: python tests/e2e/lauf.py

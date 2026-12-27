@@ -15,13 +15,12 @@ for every push, both for DFBnet and for the run time.
 
 PRIVACY: The repository is public, and so are the pipeline logs. NOTHING
 that was read from DFBnet may leave this test - no names, teams, dates and
-not even counts. Therefore:
+not even counts. The pipeline therefore starts it through lauf.py, which
+throws away all output and only prints fixed sentences. In here, in addition:
 
 - no bare asserts: pytest would print their values ("assert 0 > 0").
-  Only the names of the failed checks are reported, fixed in the code.
+  Only the names of the failed checks are reported, fixed in lauf.py.
 - every exception is reduced to its type; its message might contain data.
-- the pipeline calls pytest with --show-capture=no and --tb=no: the
-  scraper's loggers write teams and dates, and this way they appear nowhere.
 """
 import os
 import re
@@ -29,6 +28,8 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+
+from lauf import ABGEBROCHEN, melde
 
 pytestmark = [
     pytest.mark.e2e,
@@ -169,12 +170,15 @@ def _gesamtlauf(user_id: int, monkeypatch) -> dict:
 
 
 def test_gesamtlauf(user, monkeypatch):
+    # Counts until the end is reached - also if the process dies on the way
+    melde([ABGEBROCHEN])
     try:
         pruefungen = _gesamtlauf(user["id"], monkeypatch)
     except Exception as fehler:
         # Only the type - the message might contain data that was read
-        pytest.fail(f"Gesamtlauf abgebrochen ({type(fehler).__name__})", pytrace=False)
+        pytest.fail(f"{ABGEBROCHEN} ({type(fehler).__name__})", pytrace=False)
 
     fehlgeschlagen = [name for name, ok in pruefungen.items() if not ok]
+    melde(fehlgeschlagen)
     if fehlgeschlagen:
         pytest.fail("Fehlgeschlagene Pruefungen: " + ", ".join(fehlgeschlagen), pytrace=False)
