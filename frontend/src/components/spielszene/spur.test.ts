@@ -1,3 +1,5 @@
+/// <reference types="node"/>
+import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {BILDER_JE_SEKUNDE, lage, messwert, STANDBILD} from './spur';
 
@@ -44,5 +46,19 @@ describe('lage', () => {
     it('folgt auf dem Handy dem Schiedsrichter', () => {
         const l = lage(375, 704, 0.6, 0.67);
         expect(l.links + 0.67 * l.breite).toBeCloseTo(375 * 0.52);
+    });
+});
+
+describe('Videodateien', () => {
+    /** Numbers of the key frames, counted from 0, as the mp4 lists them in its stss box */
+    function schluesselbilder(datei: string): number[] {
+        const inhalt = readFileSync(`src/components/spielszene/${datei}`);
+        const stss = inhalt.indexOf('stss');
+        return Array.from({length: inhalt.readUInt32BE(stss + 8)}, (_, i) => inhalt.readUInt32BE(stss + 12 + 4 * i) - 1);
+    }
+
+    // The clip starts there. Without a key frame Safari shows a frozen picture while the time runs on.
+    it.each(['szene.mp4', 'szene-av1.mp4'])('%s hat ein Schluesselbild an der Einstiegsstelle', (datei) => {
+        expect(schluesselbilder(datei)).toContain(STANDBILD);
     });
 });
