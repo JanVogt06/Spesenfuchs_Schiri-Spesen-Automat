@@ -1,0 +1,16 @@
+[project]
+name = "match-scene"
+version = "1.0"
+description = "Builds the match scene of the landing page, independent of the app"
+requires-python = "==3.14.*"
+dependencies = [
+    "numpy",
+    "opencv-python-headless",
+    "scipy",
+    "torch==2.16.0",
+    "torchvision",
+    "transformers==5.27.1",
+]
+
+[tool.uv]
+package = false

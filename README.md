@@ -421,6 +421,7 @@ matches costs hardly more than a single one.
 | `.github/workflows/release.yml` | Image build and release on tag push |
 | `.github/workflows/tests.yml` | pytest, ESLint, TypeScript and Vitest on every push |
 | `tests/` | Backend tests (pytest) |
+| `tools/match-scene/` | Builds the match scene of the landing page, with its own environment and [README](tools/match-scene/README.md) |
 
 ## License
 
