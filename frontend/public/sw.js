@@ -68,6 +68,8 @@ async function asset(request) {
 self.addEventListener('fetch', (event) => {
     const {request} = event;
     if (request.method !== 'GET') return;
+    // Browsers fetch videos in parts (status 206), which the cache refuses to store
+    if (request.destination === 'video' || request.headers.has('range')) return;
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
