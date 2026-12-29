@@ -5,8 +5,11 @@ A pixel holds light * 65535 * 0.9.
 """
 import cv2
 import numpy as np
+from scipy.ndimage import gaussian_filter1d, median_filter
 
 from common import CENTRE, LUMA, PAN_START, PANORAMA_FOCAL, TILT_START, WORK, blur, panorama, pitch_lines, smoothstep
+
+CHALK = .12                                      # width of a line in metres
 
 
 def to_panorama(metres):
@@ -28,6 +31,55 @@ def strokes(shape, lines, width):
     return blur(m, 1).astype(np.float32) / 255
 
 
+def trace(raised, line):
+    """A chalk line as it runs in the panorama: centre, direction across, width and opacity, one point per pixel.
+    The centre is read from the photo and smoothed along the line, because the calibration is off by a pixel or two.
+    The width comes from the calibration: from the photo it would be frayed."""
+    line = np.asarray(line, float)
+    t = np.linspace(0, len(line) - 1, 40 * len(line))
+    metres = np.stack([np.interp(t, np.arange(len(line)), line[:, k]) for k in (0, 1)], 1)
+    side = np.gradient(metres, axis=0)
+    side = np.c_[-side[:, 1], side[:, 0]] / (np.linalg.norm(side, axis=1, keepdims=True) + 1e-9) * CHALK / 2
+    on_grass = lambda m: to_panorama(np.c_[m, np.zeros(len(m))])[0]
+    q, edge = on_grass(metres), on_grass(metres + side) - on_grass(metres - side)
+    way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    s = np.arange(0, way[-1], 1.0)
+    q, edge = (np.stack([np.interp(s, way, x[:, k]) for k in (0, 1)], 1) for x in (q, edge))
+    across = np.gradient(q, axis=0)
+    across = np.c_[-across[:, 1], across[:, 0]] / (np.linalg.norm(across, axis=1, keepdims=True) + 1e-9)
+    width = np.abs((edge * across).sum(1))       # foreshortened, less than a pixel on the far side
+
+    reach = width / 2 + 4
+    o = np.linspace(-1, 1, 41)
+    p = q[:, None] + across[:, None] * (o[None] * reach[:, None])[..., None]
+    profile = cv2.remap(raised, p[..., 0].astype(np.float32), p[..., 1].astype(np.float32), cv2.INTER_LINEAR)
+    profile = np.maximum(profile - .25 * profile.max(1, keepdims=True), 0)
+    total = profile.sum(1) + 1e-6
+    offset = (profile * o).sum(1) / total * reach
+    spread = np.sqrt(np.maximum((profile * o ** 2).sum(1) / total * reach ** 2 - offset ** 2, 0))
+    seen = smoothstep(profile.max(1), .03, .10) * (spread < 1.3 * median_filter(spread, 301, mode="nearest")) + 1e-3
+    offset = gaussian_filter1d(offset * seen, 25, mode="nearest") / gaussian_filter1d(seen, 25, mode="nearest")
+    drawn = np.maximum(width * 1.15, 1.3)
+    return q + across * offset[:, None], across, drawn, np.clip(width * 1.15 / drawn, .45, 1)
+
+
+def chalk_lines(raised, fine=4):
+    """All chalk lines with clean edges, 0..1"""
+    h, w = raised.shape
+    m = np.zeros((h * fine, w * fine), np.uint8)
+    for line in pitch_lines():
+        centre, across, width, opacity = trace(raised, line)
+        a, b = (((centre + sign * across * width[:, None] / 2 + .5) * fine - .5) * 16 for sign in (-1, 1))
+        for i in range(len(centre) - 1):
+            x0, y0 = (np.minimum(a[i], b[i]) / 16 - 40).astype(int).clip(0)
+            part = m[y0:y0 + 160, x0:x0 + 160]   # brighter wins where lines meet
+            if not part.size:                    # beyond the edge of the panorama
+                continue
+            q = (np.array([a[i], a[i + 1], b[i + 1], b[i]]) - np.array([x0, y0]) * 16).round().astype(np.int32)
+            np.maximum(part, cv2.fillConvexPoly(np.zeros(part.shape, np.uint8), q, round(255 * float(opacity[i])), cv2.LINE_8, 4), out=part)
+    return blur(cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, .5)
+
+
 def paint():
     im = panorama().astype(np.float32) / 255
     h, w = im.shape[:2]
@@ -44,10 +96,10 @@ def paint():
     green = smoothstep(im[..., 1] - im[..., 0], .05, .16) * smoothstep(im[..., 1] - im[..., 2], -.01, .035)
     grass = blur((green * (outside < 7)).astype(np.float32), 1.2)
     grass = np.where(outside <= 0, 1, grass)
-    # Chalk: where a line lies, and as bright as it stands out from the grass
     raised = im.min(2) - blur(cv2.erode(im.min(2), np.ones((15, 15))), 6)
-    chalk = smoothstep(raised, .07, .24) * np.clip(strokes((h, w), pitch_lines(), .42) * 1.4, 0, 1) * ground * (outside < .4)
-    floor = luma[..., None] * np.array([.60, .93, .34], np.float32) + im * .10
+    chalk = chalk_lines(raised.astype(np.float32)) * ground
+    bare = im - (raised * np.clip(strokes((h, w), pitch_lines(), .7) * 1.4, 0, 1))[..., None].clip(0)     # grass without the chalk of the photo
+    floor = (bare @ LUMA)[..., None] * np.array([.60, .93, .34], np.float32) + bare * .10
     floor = floor ** 1.18 * (1 - chalk[..., None]) + np.array([.70, .80, .68], np.float32) * chalk[..., None]
     floor *= np.exp(-(outside / 4.2) ** 1.3)[..., None]
     # Surroundings: the sky turns to night, boards and stands only catch stray light from the grass

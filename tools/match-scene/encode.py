@@ -1,6 +1,7 @@
-"""Step 4: the rendered frames become the three files of the website -> work/final/
+"""Step 4: the rendered frames become the files of the website -> work/final/
 
-The page starts at frame 108 (4.32 s), so that one has to be a key frame in both films.
+The page starts at frame 108 (4.32 s), so that one has to be a key frame in both films. It ends with the still of the
+referee waving play on.
 """
 import os
 import subprocess
@@ -12,6 +13,7 @@ import cv2
 from common import FRAMES, WORK
 
 START = 108
+STILLS = {"standbild.jpg": START, "weiterspielen.jpg": 232}
 COLOUR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart", "-an"]
 FILMS = {
     "szene.mp4": ["yuv420p", "-c:v", "libx264", "-preset", "slower", "-crf", "17", "-aq-mode", "3", "-g", "400",
@@ -39,8 +41,9 @@ if __name__ == "__main__":
     if there != FRAMES:
         sys.exit(f"{there} instead of {FRAMES} frames in work/rendered: let render.py finish first.")
     (WORK / "final").mkdir(exist_ok=True)
-    cv2.imwrite(str(WORK / "final" / "standbild.jpg"), cv2.imread(str(WORK / "rendered" / f"{START:04d}.png")),
-                [cv2.IMWRITE_JPEG_QUALITY, 88, cv2.IMWRITE_JPEG_PROGRESSIVE, 1, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+    for name, i in STILLS.items():
+        cv2.imwrite(str(WORK / "final" / name), cv2.imread(str(WORK / "rendered" / f"{i:04d}.png")),
+                    [cv2.IMWRITE_JPEG_QUALITY, 88, cv2.IMWRITE_JPEG_PROGRESSIVE, 1, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
     with ThreadPoolExecutor(2) as pool:
         if not all(list(pool.map(encode, FILMS))):
             sys.exit("One of the films is not right.")

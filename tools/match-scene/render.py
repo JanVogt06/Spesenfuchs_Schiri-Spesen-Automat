@@ -54,12 +54,12 @@ def ribbon(i, points, width, opacity):
     t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
     n = np.c_[-t[:, 1], t[:, 0]] * width / 2
     a, b = to_image(i, p + n), to_image(i, p - n)
-    m = np.zeros((HEIGHT, WIDTH), np.float32)
+    m = np.zeros((HEIGHT * 4, WIDTH * 4), np.uint8)                        # drawn at four times the size for smooth edges
     for k in range(len(p) - 1):
         q = np.array([a[k], a[k + 1], b[k + 1], b[k]])
         if np.isfinite(q).all() and np.abs(q).max() < 6000:
-            cv2.fillConvexPoly(m, (q * 16).round().astype(np.int32), float(opacity[k]), cv2.LINE_AA, 4)
-    return m
+            cv2.fillConvexPoly(m, (((q + .5) * 4 - .5) * 16).round().astype(np.int32), round(255 * float(opacity[k])), cv2.LINE_8, 4)
+    return cv2.resize(m, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
 
 
 def render(i):

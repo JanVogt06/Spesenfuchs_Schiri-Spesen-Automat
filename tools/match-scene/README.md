@@ -1,6 +1,7 @@
 # Match scene
 
-Turns `input/clip.mp4` into the three files of the landing page: `szene.mp4`, `szene-av1.mp4` and `standbild.jpg`.
+Turns `input/clip.mp4` into the files of the landing page: `szene.mp4`, `szene-av1.mp4` and the stills `standbild.jpg`
+and `weiterspielen.jpg`.
 Every person is cut out of the broadcast and put into an empty stadium at night. The scripts have their own
 environment and nothing to do with the app itself. They need `ffmpeg` with x264 and SVT-AV1, and an NVIDIA card.
 
