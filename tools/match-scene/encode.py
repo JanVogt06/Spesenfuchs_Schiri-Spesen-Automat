@@ -13,7 +13,7 @@ import cv2
 from common import FRAMES, WORK
 
 START = 108
-STILLS = {"standbild.jpg": START, "weiterspielen.jpg": 232}
+STILLS = {"standbild.jpg": START, "weiterspielen.jpg": 244}
 COLOUR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart", "-an"]
 FILMS = {
     "szene.mp4": ["yuv420p", "-c:v", "libx264", "-preset", "slower", "-crf", "17", "-aq-mode", "3", "-g", "400",
