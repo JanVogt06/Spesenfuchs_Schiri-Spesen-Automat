@@ -3,8 +3,10 @@ import {Link} from 'react-router-dom';
 import {ChevronDown} from 'lucide-react';
 import {Marke} from '@/components/Marke';
 import {Spielszene} from '@/components/spielszene/Spielszene';
-import {Vorschau} from '@/components/landing/Vorschau';
-import {FAIRPLAY, FAQS, FUNKTIONEN, SCHRITTE, SPESENSAETZE} from '@/components/landing/inhalte';
+import weiterspielen from '@/components/spielszene/weiterspielen.jpg';
+import {FAIRPLAY, FAQS, SPESENSAETZE, WEITERES} from '@/components/landing/inhalte';
+import {Saisontafel} from '@/components/landing/Saisontafel';
+import {Spieltag} from '@/components/landing/Spieltag';
 import {kopfzeile} from '@/components/tabelle';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
@@ -16,20 +18,34 @@ const MAIL = 'spesen-generator@jan-vogt.dev';
 /** Inner frame of all sections so the edges line up */
 const RAHMEN = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
 
+/** The header lies on the match scene without a surface of its own until the page has scrolled past the text */
+function useUeberDerSzene(): boolean {
+    const pruefen = () => window.scrollY < window.innerHeight * 0.6;
+    const [darueber, setDarueber] = useState(pruefen);
+    useEffect(() => {
+        const beimScrollen = () => setDarueber(pruefen());
+        window.addEventListener('scroll', beimScrollen, {passive: true});
+        return () => window.removeEventListener('scroll', beimScrollen);
+    }, []);
+    return darueber;
+}
+
 function Kopfzeile({angemeldet}: {angemeldet: boolean}) {
+    const frei = useUeberDerSzene();
     return (
-        <header className="kopfleiste auf-platz sticky top-0 z-40">
+        <header data-frei={frei} className="kopfleiste auf-platz sticky top-0 z-40">
             <div className={cn(RAHMEN, 'flex h-16 items-center justify-between gap-3')}>
                 <Link to="/" aria-label="Spesenfuchs, Startseite" className="flex"><Marke/></Link>
                 <nav aria-label="Zugang" className="flex items-center gap-1 sm:gap-2">
                     {angemeldet ? (
-                        <Button asChild><Link to="/dashboard">Zur Übersicht</Link></Button>
+                        <Button asChild variant="secondary"><Link to="/dashboard">Zur Übersicht</Link></Button>
                     ) : (
                         <>
                             <Button asChild variant="ghost" className="px-3">
                                 <Link to="/login">Anmelden</Link>
                             </Button>
-                            <Button asChild className="px-3 sm:px-4"><Link to="/register">Registrieren</Link></Button>
+                            {/* Too narrow for both on phones; the button to register is in the picture there */}
+                            <Button asChild variant="secondary" className="hidden sm:inline-flex"><Link to="/register">Registrieren</Link></Button>
                         </>
                     )}
                 </nav>
@@ -54,7 +70,7 @@ function useErfassteSpiele(): number | null {
 
 function Aufruf({angemeldet, className}: {angemeldet: boolean; className?: string}) {
     return (
-        <Button asChild size="lg" className={className}>
+        <Button asChild size="lg" className={cn('h-13 px-7 font-semibold', className)}>
             {angemeldet
                 ? <Link to="/dashboard">Zu deinen Ansetzungen</Link>
                 : <Link to="/register">Kostenlos registrieren</Link>}
@@ -63,40 +79,32 @@ function Aufruf({angemeldet, className}: {angemeldet: boolean; className?: strin
 }
 
 function Hero({angemeldet}: {angemeldet: boolean}) {
-    const spiele = useErfassteSpiele();
-
     return (
-        <>
-            {/* The header lies on top of the scene, hence the negative margin */}
-            <section className="auf-platz relative isolate -mt-16 flex min-h-[44rem] flex-col overflow-hidden bg-(--nacht) sm:h-[min(100svh,60rem)]">
-                <Spielszene
-                    horizont={0.47}
-                    horizontSchmal={0.6}
-                    knopf="right-4 bottom-28 sm:right-6 sm:bottom-40"
-                    schleier="bg-[linear-gradient(to_bottom,rgb(3_11_7/0.7),rgb(3_11_7/0.5)_40%,transparent_54%)]"
-                />
-                <div className={cn(RAHMEN, 'pt-28 sm:pt-32')}>
-                    <h1 className="font-display text-[clamp(1.8rem,0.5rem+5.6vw,5.4rem)] leading-[0.98] font-extrabold">
-                        Deine Schiri-Saison{' '}
-                        <span className="block">an einem Ort</span>
-                    </h1>
-                    <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                        <p className="max-w-xl text-lg text-white/90">
-                            Ansetzungen, fertige Spesenabrechnungen, Spielberichte, Statistik und Beobachtungen:
-                            Spesenfuchs holt alles aus DFBnet und hält es von allein aktuell.
-                        </p>
-                        <div className="shrink-0"><Aufruf angemeldet={angemeldet}/></div>
+        // The header lies on top of the scene, hence the negative margin
+        <section className="auf-platz relative isolate -mt-16 flex h-svh max-h-[67.5rem] min-h-[40rem] flex-col justify-end overflow-hidden bg-(--nacht)">
+            <Spielszene
+                nah
+                horizont={0.27}
+                horizontSchmal={0.25}
+                knopf="top-20 right-4 sm:right-6"
+                schleier="bg-[linear-gradient(to_bottom,rgb(6_14_9/0.6),transparent_16%),linear-gradient(to_top,var(--nacht)_3%,rgb(6_14_9/0.9)_34%,rgb(6_14_9/0.3)_54%,transparent_66%)] lg:bg-[linear-gradient(to_bottom,rgb(6_14_9/0.55),transparent_16%),linear-gradient(to_top,var(--nacht)_2%,rgb(6_14_9/0.86)_24%,rgb(6_14_9/0.35)_46%,transparent_62%)]"
+            />
+            <div className={cn(RAHMEN, 'pb-[clamp(2rem,6vh,4.5rem)]')}>
+                <h1 className="font-display text-[clamp(2.1rem,0.4rem+7vw,6.4rem)] leading-[0.95] font-extrabold">
+                    Abpfiff für <span className="block">den Papierkram</span>
+                </h1>
+                <div className="mt-5 flex flex-col gap-x-14 gap-y-6 lg:mt-7 lg:flex-row lg:items-start lg:justify-between">
+                    <p className="max-w-xl text-lg text-white/85 sm:text-xl">
+                        Du leitest das Spiel. Spesenfuchs holt die Ansetzung aus DFBnet, kennt Satz und Gespann und
+                        schreibt die Abrechnung.
+                    </p>
+                    <div className="grid shrink-0 gap-2 sm:w-fit">
+                        <Aufruf angemeldet={angemeldet}/>
+                        <p className="text-center text-sm text-white/70">Für alle Schiedsrichter in Thüringen</p>
                     </div>
                 </div>
-            </section>
-            <section aria-label="Einblick in die Anwendung" className={cn(RAHMEN, 'relative -mt-24 pb-6 sm:-mt-36')}>
-                <Vorschau/>
-                <p className="mt-4 text-sm text-muted-foreground">
-                    Kostenlos für alle Schiedsrichter in Thüringen.
-                    {spiele !== null && <> Bisher {spiele.toLocaleString('de-DE')} Spiele erfasst.</>}
-                </p>
-            </section>
-        </>
+            </div>
+        </section>
     );
 }
 
@@ -111,27 +119,6 @@ function Bereich({titel, text, children, id}: {titel: string; text?: ReactNode; 
                 <div className="min-w-0">{children}</div>
             </div>
         </section>
-    );
-}
-
-function Ablauf() {
-    return (
-        <Bereich id="ablauf" titel="So funktioniert es">
-            <ol className="space-y-8">
-                {SCHRITTE.map((schritt, i) => (
-                    <li key={schritt.title} className="flex gap-4 sm:gap-5">
-                        <span aria-hidden="true" className="w-10 shrink-0 font-display text-4xl leading-none font-extrabold text-primary tabular-nums sm:w-14 sm:text-5xl">
-                            {i + 1}
-                        </span>
-                        <div className="pt-1">
-                            <h3 className="text-lg font-semibold">{schritt.title}</h3>
-                            <p className="mt-1 max-w-prose text-muted-foreground">{schritt.description}</p>
-                            <p className="mt-1 text-sm text-muted-foreground">{schritt.wann}</p>
-                        </div>
-                    </li>
-                ))}
-            </ol>
-        </Bereich>
     );
 }
 
@@ -220,28 +207,25 @@ function Fragen() {
     );
 }
 
+/** The last picture of the scene: the referee waves play on */
 function Abschluss({angemeldet}: {angemeldet: boolean}) {
     return (
-        <footer className={cn(RAHMEN, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]')}>
-            <div className="auf-platz relative isolate overflow-hidden bg-(--nacht) min-h-[34rem] rounded-xl px-6 py-12 sm:px-12 sm:py-14">
-                <Spielszene
-                    horizont={0.36}
-                    horizontSchmal={0.6}
-                    schilder="keine"
-                    nurStandbild
-                    schleier="bg-[linear-gradient(to_right,rgb(3_11_7/0.85),rgb(3_11_7/0.4)_45%,transparent_75%)]"
+        <footer className="auf-platz bg-(--nacht)">
+            <div className="relative isolate flex min-h-[min(92svh,54rem)] flex-col justify-end overflow-hidden">
+                <img
+                    src={weiterspielen}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 -z-10 size-full origin-[68%_52%] scale-118 object-cover object-[62%_40%]"
                 />
-                <h2 className="max-w-xl font-display text-3xl leading-[1.02] font-extrabold sm:text-5xl">
-                    Bereit für deine nächste Ansetzung
-                </h2>
-                <p className="mt-3 max-w-lg text-lg">
-                    Registrieren und DFBnet-Zugang hinterlegen. Der nächste Abruf läuft nachts um 3 Uhr, oder
-                    du startest ihn sofort selbst.
-                </p>
-                <Aufruf angemeldet={angemeldet} className="mt-7"/>
+                <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--nacht)_1%,rgb(6_14_9/0.62)_34%,transparent_62%)]"/>
+                <div className={cn(RAHMEN, 'pb-14 sm:pb-20')}>
+                    <h2 className="font-display text-[clamp(2.4rem,0.5rem+8.2vw,7.2rem)] leading-none font-extrabold">Weiterspielen.</h2>
+                    <p className="mt-4 text-xl sm:text-2xl">Den Rest macht Spesenfuchs.</p>
+                    <Aufruf angemeldet={angemeldet} className="mt-7"/>
+                </div>
             </div>
-
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-sm text-muted-foreground">
+            <div className={cn(RAHMEN, 'flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground')}>
                 <p>© {new Date().getFullYear()} Jan Vogt. Für Schiedsrichter des Thüringer Fußball-Verbandes.</p>
                 <p className="flex gap-6">
                     <Link to="/datenschutz" className="hover:text-foreground">Datenschutz</Link>
@@ -254,20 +238,18 @@ function Abschluss({angemeldet}: {angemeldet: boolean}) {
 
 export function LandingPage() {
     const [angemeldet] = useState(isAuthenticated);
+    const erfassteSpiele = useErfassteSpiele();
 
     return (
         <div className="min-h-screen bg-background text-foreground">
             <Kopfzeile angemeldet={angemeldet}/>
             <main>
                 <Hero angemeldet={angemeldet}/>
-                <Bereich
-                    id="funktionen"
-                    titel="Was drinsteckt"
-                    text={<p>Von der Ansetzung bis zur Beobachtung, alles aus deinen DFBnet-Daten und ohne Abtippen.</p>}
-                >
-                    <Punkte eintraege={FUNKTIONEN}/>
+                <Spieltag/>
+                <Saisontafel erfassteSpiele={erfassteSpiele}/>
+                <Bereich id="weiteres" titel="Was sonst noch drinsteckt">
+                    <Punkte eintraege={WEITERES}/>
                 </Bereich>
-                <Ablauf/>
                 <Saetze/>
                 <Bereich
                     id="fairplay"

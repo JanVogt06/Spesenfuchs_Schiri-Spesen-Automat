@@ -47,6 +47,18 @@ describe('lage', () => {
         const l = lage(375, 704, 0.6, 0.67);
         expect(l.links + 0.67 * l.breite).toBeCloseTo(375 * 0.52);
     });
+
+    it('geht auf Wunsch naeher heran und haelt den Schiedsrichter an seiner Stelle', () => {
+        const weit = lage(1440, 700, 0.27, 0.6);
+        const nah = lage(1440, 700, 0.27, 0.6, {naeher: 1.3, mitte: 0.6});
+        expect(nah.breite).toBeGreaterThan(weit.breite);
+        expect(nah.links + 0.6 * nah.breite).toBeCloseTo(1440 * 0.6);
+    });
+
+    it('reicht nur so weit hinunter, wie die Seite den Film zeigt', () => {
+        const l = lage(375, 812, 0.25, 0.5, {boden: 0.85});
+        expect(l.oben + l.hoehe).toBeCloseTo(812 * 0.85);
+    });
 });
 
 describe('Videodateien', () => {

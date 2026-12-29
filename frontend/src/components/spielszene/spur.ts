@@ -49,17 +49,29 @@ export interface Lage {
     hoehe: number;
 }
 
+export interface Kamera {
+    /** Enlarges the picture beyond the full width */
+    naeher?: number;
+    /** Where the referee is kept across the frame, 0 = left, 1 = right */
+    mitte?: number;
+    /** Down to which share of the height the clip has to reach, when the page covers what is below */
+    boden?: number;
+}
+
 /**
  * Size and position of the clip in its frame: it always covers the full width
  * and everything below the horizon. Above it there may be room, the clip fades
- * into the night there. Where the picture is wider than the frame - on phones -
- * the section follows the referee.
+ * into the night there. Where the picture is wider than the frame - on phones,
+ * or because the camera is closer - the section follows the referee.
  */
-export function lage(breite: number, hoehe: number, horizont: number, schiriX: number): Lage {
-    const bildhoehe = Math.max(breite / SEITEN, (hoehe * (1 - horizont)) / (1 - RASENKANTE));
+export function lage(
+    breite: number, hoehe: number, horizont: number, schiriX: number,
+    {naeher = 1, mitte = 0.52, boden = 1}: Kamera = {},
+): Lage {
+    const bildhoehe = Math.max((breite / SEITEN) * naeher, (hoehe * (boden - horizont)) / (1 - RASENKANTE));
     const bildbreite = bildhoehe * SEITEN;
     return {
-        links: Math.min(0, Math.max(breite - bildbreite, breite * 0.52 - schiriX * bildbreite)),
+        links: Math.min(0, Math.max(breite - bildbreite, breite * mitte - schiriX * bildbreite)),
         oben: hoehe * horizont - bildhoehe * RASENKANTE,
         breite: bildbreite,
         hoehe: bildhoehe,

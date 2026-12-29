@@ -160,6 +160,12 @@
   .kopfleiste {
     background-color: color-mix(in oklab, var(--platz) 90%, transparent);
     backdrop-filter: blur(14px) saturate(1.3);
+    transition: background-color 0.3s;
+  }
+
+  .kopfleiste[data-frei='true'] {
+    background-color: transparent;
+    backdrop-filter: none;
   }
 
   /*
@@ -178,6 +184,27 @@
     --border: rgb(255 255 255 / 0.16);
     --ring: var(--flutlicht);
     color: #ffffff;
+  }
+
+  /* Paper lies on the pitch: white in both themes, whatever surrounds it */
+  .papier {
+    --foreground: #18201c;
+    --card: #ffffff;
+    --primary: #1b6b4a;
+    --primary-foreground: #ffffff;
+    --muted-foreground: #5b6761;
+    --border: #d3dcd6;
+    --input: #c9d0cc;
+    background-color: #ffffff;
+    color: #18201c;
+    box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.65);
+  }
+
+  /* The pitch from above with its mowing pattern; at the top it comes out of the night of the match scene */
+  .spielfeld {
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 150px, rgb(255 255 255 / 0.018) 150px 300px),
+      linear-gradient(var(--nacht), #08301b 16%, #0a3a21 50%, #08301b);
   }
 
   /* A yellow or red card next to a number */

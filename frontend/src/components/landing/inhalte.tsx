@@ -13,43 +13,12 @@ export const SPESENSAETZE = [
     {klasse: 'Alte Herren, Kreisebene', sr: 25, sra: 23},
 ];
 
-export const SCHRITTE = [
+/** What the matchday and the season board above it do not tell */
+export const WEITERES = [
     {
-        title: 'Registrieren',
-        wann: 'einmalig',
-        description: 'Account anlegen und deine DFBnet-Zugangsdaten ein einziges Mal hinterlegen.',
-    },
-    {
-        title: 'Ansetzungen abrufen',
-        wann: 'jede Nacht um 3 Uhr',
-        description: 'Spesenfuchs holt deine Ansetzungen aus DFBnet – nachts von allein oder sofort auf Knopfdruck.',
-    },
-    {
-        title: 'Kilometer eintragen',
-        wann: 'je Spiel',
-        description: 'Satz, Gespann und Spielstätte stehen schon drin. Du trägst die Kilometer ein, die Karte hilft.',
-    },
-    {
-        title: 'Herunterladen und einreichen',
-        wann: 'Word, PDF oder alles als ZIP',
-        description: 'Abrechnung als Word oder PDF laden, unterschreiben, einreichen. Fertig.',
-    },
-];
-
-export const FUNKTIONEN = [
-    {
-        title: 'Ansetzungen',
-        description: 'Deine kommenden und vergangenen Spiele mit Gespann, Spielstätte und Anfahrt auf der Karte.',
-    },
-    {
-        title: 'Spesenabrechnung',
-        description: 'Zu jedem Spiel eine fertige Abrechnung nach TFV-Spesenordnung als Word und PDF, ' +
-            'einzeln oder alle zusammen als ZIP.',
-    },
-    {
-        title: 'Fahrtkosten',
-        description: 'Kilometer eintragen, den Rest rechnet Spesenfuchs mit 0,30 € je km. ' +
-            'Für Fahrgemeinschaften gibt es Vorschläge mit Treffpunkt.',
+        title: 'Fahrgemeinschaften',
+        description: 'Kilometer zählen mit 0,30 €. Fährt das Gespann zusammen, schlägt Spesenfuchs die passende ' +
+            'Aufteilung mit Treffpunkt vor.',
     },
     {
         title: 'Pokal richtig eingestuft',
@@ -57,22 +26,13 @@ export const FUNKTIONEN = [
             'Spesenfuchs schlägt sie in den Tabellen von Thüringenliga und Landesklasse nach.',
     },
     {
-        title: 'Saison und Spielberichte',
-        description: 'Geleitete Spiele mit Ergebnis, Karten und Spielverlauf, dazu Einsatzbilanz, ' +
-            'Lehrabende und Leistungsprüfung.',
+        title: 'Alles auf einmal',
+        description: 'Abrechnungen gibt es einzeln als Word und PDF oder alle zusammen als ZIP.',
     },
     {
-        title: 'Statistik',
-        description: 'Spesen und Fahrtkosten Monat für Monat und eine Karte aller Plätze, an denen du schon warst.',
-    },
-    {
-        title: 'Beobachtungen',
-        description: 'Deine Noten aus Schiri-Beobachtung und Schiri-Portal mit Schnitt je Saison und Rolle.',
-    },
-    {
-        title: 'Stammdaten und QMax',
-        description: 'Deine DFBnet-Stammdaten samt Qualifikations-Maximum an einem Ort, ' +
-            'die persönlichen Angaben verschlüsselt gespeichert.',
+        title: 'Lehrabende, Prüfung, QMax',
+        description: 'Einsatzbilanz, Lehrabende und Leistungsprüfung stehen bei deiner Saison, dein ' +
+            'Qualifikations-Maximum bei den Stammdaten, die persönlichen Angaben verschlüsselt.',
     },
 ];
 

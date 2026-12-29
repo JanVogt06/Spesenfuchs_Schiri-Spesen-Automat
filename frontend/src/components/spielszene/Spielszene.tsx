@@ -1,12 +1,16 @@
 import {useEffect, useRef, useState} from 'react';
 import {Pause, Play} from 'lucide-react';
 import {cn} from '@/lib/utils';
-import {BILDER_JE_SEKUNDE, lage, messwert, STANDBILD} from './spur';
+import {BILDER_JE_SEKUNDE, lage, messwert, STANDBILD, type Kamera} from './spur';
 import standbild from './standbild.jpg';
 import szeneAv1 from './szene-av1.mp4';
 import szeneH264 from './szene.mp4';
 
 const ANGEHALTEN = 'spielszene-angehalten';
+
+/** Close to the referee, for the landing page: its text lies across the lower part of the clip */
+const NAH: Kamera = {naeher: 1.16, mitte: 0.6};
+const NAH_SCHMAL: Kamera = {mitte: 0.5, boden: 0.85};
 
 interface SpielszeneProps {
     /** Share of the height at which the pitch begins, 0 = top, 1 = bottom */
@@ -17,8 +21,8 @@ interface SpielszeneProps {
     schleier: string;
     /** What is named in the picture; the offside line lies on the left, where some pages have their text */
     schilder?: 'alle' | 'schiri' | 'keine';
-    /** Only the still picture, for places where a second clip would be too much */
-    nurStandbild?: boolean;
+    /** The camera comes closer and stays on the referee */
+    nah?: boolean;
     /** Position of the button that stops the clip */
     knopf?: string;
 }
@@ -36,7 +40,7 @@ function bewegungUnerwuenscht(): boolean {
  * measured in the clip. Decoration only: hidden from screen readers, at rest
  * while out of sight, a still picture for those who prefer reduced motion.
  */
-export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder = 'alle', nurStandbild = false, knopf}: SpielszeneProps) {
+export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder = 'alle', nah = false, knopf}: SpielszeneProps) {
     const rahmen = useRef<HTMLDivElement>(null);
     const ebene = useRef<HTMLDivElement>(null);
     const video = useRef<HTMLVideoElement>(null);
@@ -44,7 +48,7 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
     const schiriText = useRef<HTMLSpanElement>(null);
     const tempo = useRef<HTMLSpanElement>(null);
     const linie = useRef<HTMLDivElement>(null);
-    const [mitVideo] = useState(() => !nurStandbild && !bewegungUnerwuenscht());
+    const [mitVideo] = useState(() => !bewegungUnerwuenscht());
     const [angehalten, setAngehalten] = useState(() => localStorage.getItem(ANGEHALTEN) === '1');
     const [laeuft, setLaeuft] = useState(false);
 
@@ -59,7 +63,9 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
 
         const setzen = () => {
             const wert = messwert(film && film.readyState > 0 ? film.currentTime : STANDBILD / BILDER_JE_SEKUNDE);
-            const l = lage(breite, hoehe, breite < 1024 ? horizontSchmal ?? horizont : horizont, wert.x);
+            const schmal = breite < 1024;
+            const kamera = nah ? (schmal ? NAH_SCHMAL : NAH) : undefined;
+            const l = lage(breite, hoehe, schmal ? horizontSchmal ?? horizont : horizont, wert.x, kamera);
             innen.style.width = `${l.breite}px`;
             innen.style.height = `${l.hoehe}px`;
             innen.style.transform = `translate3d(${l.links}px, ${l.oben}px, 0)`;
@@ -106,7 +112,7 @@ export function Spielszene({horizont = 0.44, horizontSchmal, schleier, schilder 
             groesse.disconnect();
             sicht.disconnect();
         };
-    }, [angehalten, horizont, horizontSchmal]);
+    }, [angehalten, horizont, horizontSchmal, nah]);
 
     const umschalten = () => {
         localStorage.setItem(ANGEHALTEN, angehalten ? '0' : '1');
